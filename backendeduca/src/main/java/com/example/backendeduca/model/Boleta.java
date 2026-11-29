@@ -1,0 +1,54 @@
+package com.example.backendeduca.model;
+
+import jakarta.persistence.*;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "boleta")
+public class Boleta {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    private LocalDateTime fecha = LocalDateTime.now();
+    private int total;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private EstadoBoleta estado = EstadoBoleta.PENDIENTE;
+
+    private String rutAlumno;
+    private String nombreAlumno;
+    private String telefono;
+
+    @ManyToOne
+    @JoinColumn(name = "usuario_id")
+    private Usuario usuario;
+
+    @OneToMany(mappedBy = "boleta", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<DetalleBoleta> detalles = new ArrayList<>();
+
+    public void agregarDetalle(DetalleBoleta d) {
+        d.setBoleta(this);
+        detalles.add(d);
+    }
+
+    public Long getId() { return id; }
+    public LocalDateTime getFecha() { return fecha; }
+    public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+    public int getTotal() { return total; }
+    public void setTotal(int total) { this.total = total; }
+    public EstadoBoleta getEstado() { return estado; }
+    public void setEstado(EstadoBoleta estado) { this.estado = estado; }
+    public String getRutAlumno() { return rutAlumno; }
+    public void setRutAlumno(String rutAlumno) { this.rutAlumno = rutAlumno; }
+    public String getNombreAlumno() { return nombreAlumno; }
+    public void setNombreAlumno(String nombreAlumno) { this.nombreAlumno = nombreAlumno; }
+    public String getTelefono() { return telefono; }
+    public void setTelefono(String telefono) { this.telefono = telefono; }
+    public Usuario getUsuario() { return usuario; }
+    public void setUsuario(Usuario usuario) { this.usuario = usuario; }
+    public List<DetalleBoleta> getDetalles() { return detalles; }
+}
