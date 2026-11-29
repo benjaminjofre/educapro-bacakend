@@ -6,6 +6,7 @@ import com.example.backendeduca.repository.InscripcionRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import java.util.List;
 
 @Service
 public class InscripcionService {
@@ -42,5 +43,14 @@ public class InscripcionService {
             repository.save(ins);
         }
         return ins;
+    }
+
+    public List<Inscripcion> listar() {
+        return repository.findAll();
+    }
+
+    public Inscripcion buscar(Long id) {
+        return repository.findById(id).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "Inscripción no encontrada"));
     }
 }

@@ -8,14 +8,25 @@ import com.example.backendeduca.service.InscripcionService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import java.util.List;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/v1")
 public class InscripcionController {
     private final InscripcionService service;
 
     public InscripcionController(InscripcionService service) {
         this.service = service;
+    }
+
+    @GetMapping("/inscripciones")
+    public List<Inscripcion> listar() {
+        return service.listar();
+    }
+
+    @GetMapping("/inscripciones/{id}")
+    public Inscripcion detalle(@PathVariable Long id) {
+        return service.buscar(id);
     }
 
     @PostMapping("/inscribir")

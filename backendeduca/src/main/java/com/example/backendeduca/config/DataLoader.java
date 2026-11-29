@@ -2,6 +2,10 @@ package com.example.backendeduca.config;
 
 import com.example.backendeduca.model.Curso;
 import com.example.backendeduca.repository.CursoRepository;
+import com.example.backendeduca.model.Rol;
+import com.example.backendeduca.model.Usuario;
+import com.example.backendeduca.repository.UsuarioRepository;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import java.util.List;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -27,5 +31,25 @@ public class DataLoader {
                             "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=500")
             ));
         };
+    }
+
+    @Bean
+    CommandLineRunner cargarUsuarios(UsuarioRepository repo, PasswordEncoder encoder) {
+        return args -> {
+            crearUsuario(repo, encoder, "Administrador", "admin@educapro.cl", "admin123", Rol.ADMIN);
+            crearUsuario(repo, encoder, "Vendedor", "vendedor@educapro.cl", "vendedor123", Rol.VENDEDOR);
+            crearUsuario(repo, encoder, "Estudiante Demo", "estudiante@educapro.cl", "estudiante123", Rol.ESTUDIANTE);
+        };
+    }
+
+    private void crearUsuario(UsuarioRepository repo, PasswordEncoder encoder,
+                              String nombre, String email, String clave, Rol rol) {
+        if (repo.existsByEmail(email)) return;
+        Usuario u = new Usuario();
+        u.setNombre(nombre);
+        u.setEmail(email);
+        u.setPassword(encoder.encode(clave));   // se guarda cifrada (BCrypt)
+        u.setRol(rol);
+        repo.save(u);
     }
 }
