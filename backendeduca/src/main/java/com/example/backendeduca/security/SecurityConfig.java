@@ -29,8 +29,10 @@ public class SecurityConfig {
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
+                        .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/v1/auth/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/v1/cursos/**").permitAll()
+                        .requestMatchers("/api/v1/cursos/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/stats").hasRole("ADMIN")
                         .requestMatchers("/api/v1/inscribir", "/api/v1/pagar")
                         .hasAnyRole("ESTUDIANTE", "ADMIN")

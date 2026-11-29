@@ -9,9 +9,11 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import java.util.List;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1")
+@Tag(name = "Inscripciones", description = "Inscripción, pago y órdenes")
 public class InscripcionController {
     private final InscripcionService service;
 

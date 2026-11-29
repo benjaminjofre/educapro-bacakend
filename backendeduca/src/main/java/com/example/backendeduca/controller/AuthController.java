@@ -5,9 +5,11 @@ import com.example.backendeduca.service.AuthService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import io.swagger.v3.oas.annotations.tags.Tag;
 
 @RestController
 @RequestMapping("/api/v1/auth")
+@Tag(name = "Autenticación", description = "Registro e inicio de sesión (JWT)")
 public class AuthController {
     private final AuthService service;
 
