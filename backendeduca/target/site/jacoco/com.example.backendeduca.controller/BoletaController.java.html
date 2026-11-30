@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8"?><!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.0 Strict//EN" "http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd"><html xmlns="http://www.w3.org/1999/xhtml" lang="es"><head><meta http-equiv="Content-Type" content="text/html;charset=UTF-8"/><link rel="stylesheet" href="../jacoco-resources/report.css" type="text/css"/><link rel="shortcut icon" href="../jacoco-resources/report.gif" type="image/gif"/><title>BoletaController.java</title><link rel="stylesheet" href="../jacoco-resources/prettify.css" type="text/css"/><script type="text/javascript" src="../jacoco-resources/prettify.js"></script></head><body onload="window['PR_TAB_WIDTH']=4;prettyPrint()"><div class="breadcrumb" id="breadcrumb"><span class="info"><a href="../jacoco-sessions.html" class="el_session">Sessions</a></span><a href="../index.html" class="el_report"></a> &gt; <a href="index.source.html" class="el_package">com.example.backendeduca.controller</a> &gt; <span class="el_source">BoletaController.java</span></div><h1>BoletaController.java</h1><pre class="source lang-java linenums">package com.example.backendeduca.controller;
+
+import com.example.backendeduca.dto.*;
+import com.example.backendeduca.service.BoletaService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.*;
+
+@RestController
+@RequestMapping(&quot;/api/v1&quot;)
+@Tag(name = &quot;Boletas e inscripciones&quot;, description = &quot;Matrícula, pago y consulta de órdenes&quot;)
+public class BoletaController {
+    private final BoletaService service;
+
+<span class="fc" id="L20">    public BoletaController(BoletaService service) {</span>
+<span class="fc" id="L21">        this.service = service;</span>
+<span class="fc" id="L22">    }</span>
+
+    @PostMapping(&quot;/inscribir&quot;)
+    @ResponseStatus(HttpStatus.CREATED)
+    @Operation(summary = &quot;Inscribirse en un curso (genera una boleta PENDIENTE)&quot;)
+    public ApiResponse&lt;BoletaResponse&gt; inscribir(@Valid @RequestBody InscripcionRequest req,
+                                                 @Parameter(hidden = true) Authentication auth) {
+<span class="fc" id="L29">        return new ApiResponse&lt;&gt;(&quot;Inscripción registrada&quot;, service.inscribir(auth.getName(), req));</span>
+    }
+
+    @PostMapping(&quot;/pagar&quot;)
+    @Operation(summary = &quot;Pagar la inscripción pendiente de un RUT (boleta PAGADA)&quot;)
+    public ApiResponse&lt;BoletaResponse&gt; pagar(@Valid @RequestBody PagoRequest req,
+                                             @Parameter(hidden = true) Authentication auth) {
+<span class="fc" id="L36">        boolean esAdmin = auth.getAuthorities().stream()</span>
+<span class="fc" id="L37">                .anyMatch(a -&gt; a.getAuthority().equals(&quot;ROLE_ADMIN&quot;));</span>
+<span class="fc" id="L38">        return new ApiResponse&lt;&gt;(&quot;Pago completado con éxito&quot;,</span>
+<span class="fc" id="L39">                service.pagar(req.rut(), auth.getName(), esAdmin));</span>
+    }
+
+    @GetMapping(&quot;/boletas&quot;)
+    @Operation(summary = &quot;Listar órdenes (ADMIN, VENDEDOR)&quot;)
+    public List&lt;BoletaResponse&gt; listar() {
+<span class="fc" id="L45">        return service.listar();</span>
+    }
+
+    @GetMapping(&quot;/boletas/{id}&quot;)
+    @Operation(summary = &quot;Detalle de una orden (ADMIN, VENDEDOR)&quot;)
+    public BoletaResponse detalle(@PathVariable Long id) {
+<span class="nc" id="L51">        return service.buscar(id);</span>
+    }
+}
+</pre><div class="footer"><span class="right">Created with <a href="http://www.jacoco.org/jacoco">JaCoCo</a> 0.8.13.202504020838</span></div></body></html>
