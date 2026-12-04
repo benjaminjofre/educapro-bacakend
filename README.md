@@ -46,16 +46,9 @@ mvn spring-boot:run
 
 El frontend debe apuntar sus llamadas a `http://localhost:8080/api/v1/...` (el gateway), no directo al 8081.
 
-### Migración si ya tenías la base de datos creada
+### Migración de una base de datos existente
 
-Hibernate creó la columna `boleta.estado` como `ENUM('PENDIENTE','PAGADA')`. Para que acepte el nuevo estado `RECHAZADA`, ejecuta una sola vez:
-
-```sql
-ALTER TABLE boleta  MODIFY estado VARCHAR(20) NOT NULL;
-ALTER TABLE usuario MODIFY rol    VARCHAR(20) NOT NULL;
-```
-
-El resto de las columnas nuevas (run, apellidos, descripción, oferta, etc.) las agrega `ddl-auto=update` automáticamente.
+Es automática. Al arrancar, `MigracionEsquema` convierte las columnas `boleta.estado` y `usuario.rol` de `ENUM` a `VARCHAR(20)`, para que acepten el estado `RECHAZADA` y los roles nuevos. Las demás columnas y tablas nuevas las crea `ddl-auto=update`. Se probó contra MySQL 8.4 partiendo de una base creada por la versión anterior.
 
 ## Usuarios de prueba
 
@@ -64,18 +57,34 @@ El resto de las columnas nuevas (run, apellidos, descripción, oferta, etc.) las
 | ADMIN | admin@educapro.cl | admin123 |
 | VENDEDOR | vendedor@educapro.cl | vendedor123 |
 | ESTUDIANTE (cliente) | estudiante@educapro.cl | estudiante123 |
+| PROFESOR (asignado a CRS001 y CRS002) | profesor@educapro.cl | profesor123 |
+| COORDINADOR | coordinador@educapro.cl | coord123 |
+| DIRECTOR | director@educapro.cl | director123 |
 
 > Las cuentas que se crean desde la API (registro o mantenedor) deben cumplir las reglas del enunciado: correo `@duoc.cl`, `@profesor.duoc.cl` o `@gmail.com`, y clave de 4 a 10 caracteres. Las cuentas de prueba existen desde antes y por eso no las cumplen.
 
 ## Roles
 
-- **ADMIN**: acceso total.
-- **VENDEDOR**: ve productos, stock y órdenes (lista y detalle). No compra ni modifica nada.
-- **ESTUDIANTE** (cliente): solo la tienda: comprar, pagar y ver su historial.
+Unen los roles de la tienda (Anexo 1) con los actores del contexto del instituto:
+
+| Rol | Actor | Puede |
+|---|---|---|
+| **ADMIN** | Administrador | Todo: mantenedores, finanzas (`/stats`), reportes |
+| **VENDEDOR** | Administrativo | Ver productos, stock y órdenes (matrículas). No compra ni modifica |
+| **ESTUDIANTE** | Estudiante / Cliente | Comprar cursos y ver **solo su propia** información académica |
+| **PROFESOR** | Profesor | Registrar notas y asistencia **solo en sus cursos asignados** |
+| **COORDINADOR** | Coordinador académico | Asignar profesores a cursos y ver el seguimiento y los reportes académicos |
+| **DIRECTOR** | Director académico | Ver los reportes académicos (solo lectura) |
 
 ## Modelo de datos
 
 `USUARIO 1─N BOLETA 1─N DETALLE_BOLETA N─1 PRODUCTO N─1 CATEGORIA`, tal como la propuesta del Anexo 1 (Figura 1, Evaluación 3). En el código, la entidad `Curso` corresponde a la tabla `producto`.
+
+Módulo académico:
+- `PRODUCTO N─1 USUARIO` (profesor asignado).
+- `CALIFICACION` y `ASISTENCIA`, cada una con estudiante, curso y quién la registró.
+
+Un estudiante está **matriculado** en un curso cuando tiene una boleta `PAGADA` que lo incluye. Las notas usan la escala chilena de 1.0 a 7.0, y se aprueba con un promedio de 4.0 o más.
 
 ## Endpoints (`/api/v1`)
 
@@ -112,7 +121,26 @@ El resto de las columnas nuevas (run, apellidos, descripción, oferta, etc.) las
 | POST | `/inscribir` · `/pagar` | ESTUDIANTE, ADMIN | Flujo anterior de un solo curso (se mantiene por compatibilidad) |
 | GET | `/stats` | ADMIN | Indicadores del dashboard |
 
+### Gestión académica
+| Método | Ruta | Rol | Descripción |
+|---|---|---|---|
+| GET | `/profesores` | COORDINADOR, ADMIN | Lista de profesores |
+| PUT | `/cursos/{codigo}/profesor` | COORDINADOR, ADMIN | `{ "profesorId": 4 }`: asigna el profesor al curso |
+| GET | `/profesor/cursos` | PROFESOR | Mis cursos asignados |
+| GET | `/cursos/{codigo}/estudiantes` | PROFESOR asignado, COORDINADOR, DIRECTOR, ADMIN | Matriculados con su promedio y % de asistencia |
+| GET | `/cursos/{codigo}/calificaciones` · `/cursos/{codigo}/asistencias` | Igual que la anterior | Registros del curso |
+| POST | `/calificaciones` | PROFESOR asignado, ADMIN | `{cursoCodigo, estudianteId, evaluacion, nota, fecha?}` |
+| PUT / DELETE | `/calificaciones/{id}` | PROFESOR asignado, ADMIN | Corregir o eliminar una nota |
+| POST | `/asistencias` | PROFESOR asignado, ADMIN | Pasar lista: `{cursoCodigo, fecha, registros: [{estudianteId, presente}]}`. Si ya existe un registro del día, se actualiza |
+| GET | `/estudiante/cursos` | ESTUDIANTE | Mis cursos con promedio, aprobado y % de asistencia |
+| GET | `/estudiante/calificaciones` · `/estudiante/asistencias` | ESTUDIANTE | Solo mis registros |
+| GET | `/reportes/academico` | DIRECTOR, COORDINADOR, ADMIN | Reporte consolidado por curso: inscritos, promedio, % de aprobación y % de asistencia |
+
 Todos los errores responden con el mismo formato: `{ "status": 400, "message": "..." }`.
+
+## Rendimiento
+
+Las respuestas JSON se envían comprimidas con gzip, lo que ayuda con conexiones lentas o móviles.
 
 ## Reglas de validación (Anexo 1)
 
