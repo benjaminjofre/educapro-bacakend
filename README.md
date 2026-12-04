@@ -35,6 +35,17 @@ mvn spring-boot:run
 | `JWT_EXPIRATION_MS` | `28800000` (8 h) | Duración del token de acceso |
 | `JWT_REFRESH_EXPIRATION_MS` | `604800000` (7 días) | Duración del refresh token |
 
+### Variables del gateway
+
+| Variable | Por defecto | Uso |
+|---|---|---|
+| `GATEWAY_PORT` | `8080` | Puerto del gateway |
+| `BACKEND_URL` | `http://localhost:8081` | A dónde se envían `/api/**` y Swagger |
+| `FRONTEND_URL` | `http://localhost:5173` | A dónde se envía el resto de rutas (React) |
+| `CORS_ALLOWED_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:8080` | Orígenes que pueden llamar a `/api/**` con fetch/axios (CORS centralizado en el gateway) |
+
+El frontend debe apuntar sus llamadas a `http://localhost:8080/api/v1/...` (el gateway), no directo al 8081.
+
 ### Migración si ya tenías la base de datos creada
 
 Hibernate creó la columna `boleta.estado` como `ENUM('PENDIENTE','PAGADA')`. Para que acepte el nuevo estado `RECHAZADA`, ejecuta una sola vez:
