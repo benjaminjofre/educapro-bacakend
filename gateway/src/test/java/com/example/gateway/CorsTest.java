@@ -9,7 +9,6 @@ import org.springframework.test.web.reactive.server.WebTestClient;
 
 @SpringBootTest
 class CorsTest {
-
     @Autowired private ApplicationContext context;
 
     private WebTestClient client() {

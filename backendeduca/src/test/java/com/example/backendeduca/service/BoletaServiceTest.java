@@ -22,7 +22,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class BoletaServiceTest {
-
     private static final String RUT = "12.345.678-9";
     private static final String EMAIL = "estudiante@educapro.cl";
 
@@ -61,8 +60,6 @@ class BoletaServiceTest {
     private void assertEstado(HttpStatus esperado, ResponseStatusException ex) {
         assertEquals(esperado.value(), ex.getStatusCode().value());
     }
-
-    // ---------- inscribir ----------
 
     @Test
     void inscribir_ok_generaBoletaPendienteConElTotalDelCurso() {
@@ -124,8 +121,6 @@ class BoletaServiceTest {
         assertEstado(HttpStatus.CONFLICT, ex);
         verify(boletas, never()).save(any());
     }
-
-    // ---------- pagar ----------
 
     @Test
     void pagar_ok_cambiaElEstadoAPagada() {
@@ -193,8 +188,6 @@ class BoletaServiceTest {
         verify(boletas, never()).save(any());
     }
 
-    // ---------- consultas y utilidades ----------
-
     @Test
     void buscar_boletaInexistente_lanza404() {
         when(boletas.findById(99L)).thenReturn(Optional.empty());
@@ -211,8 +204,6 @@ class BoletaServiceTest {
         assertEquals("CRS002", BoletaService.extraerCodigo("CRS002"));
         assertEquals("CRS003", BoletaService.extraerCodigo("  CRS003 - Marketing  "));
     }
-
-    // ---------- checkout con carrito ----------
 
     private CompraRequest compra(CompraRequest.Item... items) {
         return new CompraRequest("Juan", "Pérez", "juan@gmail.com", "+56912345678",
@@ -235,9 +226,9 @@ class BoletaServiceTest {
                 new CompraRequest.Item("CRS001", 1)));
 
         assertEquals("PENDIENTE", r.estado());
-        assertEquals(2, r.detalles().size());                 // CRS001 agrupado
+        assertEquals(2, r.detalles().size());
         assertEquals(2, r.detalles().get(0).cantidad());
-        assertEquals(200000, r.detalles().get(0).precioUnitario()); // precio de oferta
+        assertEquals(200000, r.detalles().get(0).precioUnitario());
         assertEquals(2 * 200000 + 2 * 100000, r.total());
         assertEquals("Av. Siempre Viva 123", r.direccion());
     }

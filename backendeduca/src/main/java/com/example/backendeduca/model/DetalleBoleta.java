@@ -26,7 +26,7 @@ public class DetalleBoleta {
     public DetalleBoleta(Curso producto, int cantidad) {
         this.producto = producto;
         this.cantidad = cantidad;
-        this.precioUnitario = producto.getPrecioVigente();   // respeta el precio de oferta
+        this.precioUnitario = producto.getPrecioVigente();
         this.subtotal = this.precioUnitario * cantidad;
     }
 

@@ -9,14 +9,8 @@ import org.springframework.web.cors.CorsConfiguration;
 import org.springframework.web.cors.reactive.CorsWebFilter;
 import org.springframework.web.cors.reactive.UrlBasedCorsConfigurationSource;
 
-/**
- * CORS centralizado en el gateway: permite que el frontend (React/Vite) llame a la API
- * con fetch/axios desde otro origen (ej: http://localhost:5173 -> http://localhost:8080).
- * Se permite el header Authorization para enviar el JWT.
- */
 @Configuration
 public class CorsConfig {
-
     @Bean
     public CorsWebFilter corsWebFilter(@Value("${app.cors.allowed-origins}") String origenes) {
         CorsConfiguration cors = new CorsConfiguration();

@@ -37,8 +37,6 @@ public class BoletaController {
                 service.pagar(req.rut(), auth.getName(), esAdmin(auth)));
     }
 
-    // ---------- Checkout con carrito ----------
-
     @PostMapping("/boletas")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Checkout: crea una boleta PENDIENTE con los ítems del carrito (ESTUDIANTE, ADMIN)")
@@ -61,8 +59,6 @@ public class BoletaController {
     public List<BoletaResponse> mias(@Parameter(hidden = true) Authentication auth) {
         return service.misBoletas(auth.getName());
     }
-
-    // ---------- Consultas para el panel (ADMIN, VENDEDOR) ----------
 
     @GetMapping("/boletas")
     @Operation(summary = "Listar órdenes (ADMIN, VENDEDOR)")

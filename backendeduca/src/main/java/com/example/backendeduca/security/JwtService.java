@@ -12,17 +12,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
-/**
- * Genera y verifica los JWT.
- * - Token de ACCESO: corta duración, lleva el rol, se envía en cada petición.
- * - Token de REFRESCO: larga duración, solo permite pedir un nuevo par de tokens.
- * El claim "tipo" impide usar un token de refresco como token de acceso y viceversa.
- */
 @Service
 public class JwtService {
     public static final String TIPO_ACCESO = "access";
     public static final String TIPO_REFRESCO = "refresh";
-    private static final long REFRESCO_POR_DEFECTO_MS = 7L * 24 * 60 * 60 * 1000; // 7 días
+    private static final long REFRESCO_POR_DEFECTO_MS = 7L * 24 * 60 * 60 * 1000;
 
     private final SecretKey key;
     private final long expirationMs;
@@ -61,13 +55,11 @@ public class JwtService {
                 .compact();
     }
 
-    /** Verifica firma y expiración. Lanza JwtException si el token no es válido. */
     public Claims leer(String token) {
         return Jwts.parser().verifyWith(key).build()
                 .parseSignedClaims(token).getPayload();
     }
 
-    /** Igual que leer(), pero rechaza los tokens de refresco. */
     public Claims leerAcceso(String token) {
         Claims c = leer(token);
         if (TIPO_REFRESCO.equals(c.get("tipo", String.class))) {
@@ -76,7 +68,6 @@ public class JwtService {
         return c;
     }
 
-    /** Igual que leer(), pero exige que sea un token de refresco. */
     public Claims leerRefresh(String token) {
         Claims c = leer(token);
         if (!TIPO_REFRESCO.equals(c.get("tipo", String.class))) {

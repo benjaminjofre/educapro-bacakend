@@ -5,7 +5,6 @@ import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Pasar lista de una clase: un registro por estudiante. Si ya existía para esa fecha, se actualiza. */
 public record AsistenciaRequest(
         @NotBlank String cursoCodigo,
         @NotNull @PastOrPresent LocalDate fecha,

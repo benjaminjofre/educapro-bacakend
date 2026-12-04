@@ -26,7 +26,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
-
     @Mock UsuarioRepository repo;
     @Mock PasswordEncoder encoder;
     @Mock JwtService jwt;
@@ -126,8 +125,6 @@ class AuthServiceTest {
 
         assertEquals(HttpStatus.UNAUTHORIZED.value(), ex.getStatusCode().value());
     }
-
-    // ---------- renovación de token ----------
 
     @Test
     void refrescar_tokenValido_devuelveNuevoParDeTokensConRolActual() {

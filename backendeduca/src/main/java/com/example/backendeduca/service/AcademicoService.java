@@ -12,16 +12,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/**
- * Gestión académica: asignación de profesores, calificaciones, asistencia y reportes.
- *
- * Reglas de acceso (privacidad):
- * - PROFESOR: solo ve y registra datos de los cursos que tiene asignados.
- * - ESTUDIANTE: solo ve su propia información.
- * - COORDINADOR / DIRECTOR: consultan todos los cursos (solo lectura); el coordinador asigna profesores.
- * - ADMIN: acceso total.
- * Un estudiante está matriculado en un curso si tiene una boleta PAGADA que lo incluye.
- */
 @Service
 public class AcademicoService {
     public static final double NOTA_APROBACION = 4.0;
@@ -41,12 +31,9 @@ public class AcademicoService {
         this.asistencias = asistencias;
     }
 
-    /** Quién hace la petición: su correo y su rol. */
     public record Actor(String email, Rol rol) {
         boolean es(Rol... roles) { return Arrays.asList(roles).contains(rol); }
     }
-
-    // ===================== Coordinador: profesores y asignación =====================
 
     @Transactional(readOnly = true)
     public List<UsuarioResponse> profesores() {
@@ -65,8 +52,6 @@ public class AcademicoService {
         curso.setProfesor(nombre(profesor));
         return cursos.save(curso);
     }
-
-    // ===================== Profesor =====================
 
     @Transactional(readOnly = true)
     public List<Curso> cursosDelProfesor(String email) {
@@ -130,7 +115,6 @@ public class AcademicoService {
         calificaciones.delete(c);
     }
 
-    /** Pasa lista: crea o actualiza la asistencia de cada estudiante para esa fecha. */
     @Transactional
     public List<AsistenciaResponse> registrarAsistencia(AsistenciaRequest r, Actor actor) {
         Curso curso = cursoEditable(r.cursoCodigo(), actor);
@@ -150,8 +134,6 @@ public class AcademicoService {
         }
         return resultado;
     }
-
-    // ===================== Estudiante (solo su información) =====================
 
     @Transactional(readOnly = true)
     public List<ResumenCursoEstudianteResponse> misCursos(String email) {
@@ -175,8 +157,6 @@ public class AcademicoService {
     public List<AsistenciaResponse> misAsistencias(String email) {
         return asistencias.findByEstudianteEmailOrderByFechaDesc(email).stream().map(AsistenciaResponse::de).toList();
     }
-
-    // ===================== Reportes (director, coordinador, admin) =====================
 
     @Transactional(readOnly = true)
     public ReporteGeneralResponse reporteGeneral() {
@@ -206,7 +186,6 @@ public class AcademicoService {
                 porcentajeAsistencia(todasAsistencias), porCurso);
     }
 
-    /** % de estudiantes (con notas) cuyo promedio es >= 4.0, sobre todos los cursos. null si no hay notas. */
     @Transactional(readOnly = true)
     public Double tasaAprobacionGlobal() {
         List<Double> promedios = new ArrayList<>();
@@ -216,9 +195,6 @@ public class AcademicoService {
         return porcentajeAprobacion(promedios);
     }
 
-    // ===================== Reglas de acceso =====================
-
-    /** Lectura: ADMIN, COORDINADOR, DIRECTOR ven todo; PROFESOR solo sus cursos asignados. */
     private Curso cursoLegible(String codigo, Actor actor) {
         Curso curso = curso(codigo);
         if (actor.es(Rol.ADMIN, Rol.COORDINADOR, Rol.DIRECTOR)) return curso;
@@ -226,7 +202,6 @@ public class AcademicoService {
         throw new ResponseStatusException(HttpStatus.FORBIDDEN, "No tienes acceso a este curso");
     }
 
-    /** Escritura (notas y asistencia): ADMIN o el PROFESOR asignado al curso. */
     private Curso cursoEditable(String codigo, Actor actor) {
         Curso curso = curso(codigo);
         if (actor.es(Rol.ADMIN)) return curso;
@@ -266,8 +241,6 @@ public class AcademicoService {
         return calificaciones.findById(id).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Calificación no encontrada: " + id));
     }
-
-    // ===================== Cálculos =====================
 
     static String nombre(Usuario u) {
         String n = u.getNombre() == null ? "" : u.getNombre();

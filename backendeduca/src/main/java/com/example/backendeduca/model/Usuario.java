@@ -10,7 +10,6 @@ public class Usuario {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    /** RUN sin puntos ni guion, ej: 19011022K. */
     @Column(unique = true, length = 9)
     private String run;
 

@@ -4,13 +4,11 @@ import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
 public class RutValidator implements ConstraintValidator<Rut, String> {
-
     @Override
     public boolean isValid(String value, ConstraintValidatorContext context) {
         return value == null || value.isEmpty() || esValido(value);
     }
 
-    /** true si el RUN tiene 7-9 caracteres, sin puntos ni guion, y su dígito verificador es correcto. */
     public static boolean esValido(String run) {
         if (run == null || !run.matches("^[0-9]{6,8}[0-9Kk]$")) return false;
         String cuerpo = run.substring(0, run.length() - 1);
@@ -18,7 +16,6 @@ public class RutValidator implements ConstraintValidator<Rut, String> {
         return dv == calcularDv(cuerpo);
     }
 
-    /** Algoritmo módulo 11: factores 2..7 de derecha a izquierda. */
     public static char calcularDv(String cuerpo) {
         int suma = 0;
         int factor = 2;

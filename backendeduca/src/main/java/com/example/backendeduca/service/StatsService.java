@@ -40,7 +40,6 @@ public class StatsService {
                 cursoService.stockCritico().size());
     }
 
-    /** Tasa de aprobación real (promedio >= 4.0) calculada desde las calificaciones. "N/D" si aún no hay notas. */
     private String tasaAprobacion() {
         Double tasa = academico.tasaAprobacionGlobal();
         if (tasa == null) return "N/D";

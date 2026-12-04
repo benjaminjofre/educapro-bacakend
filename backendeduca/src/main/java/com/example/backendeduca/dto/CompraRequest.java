@@ -4,7 +4,6 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
 
-/** Checkout: datos del cliente, dirección de entrega y los ítems del carrito. */
 public record CompraRequest(
         @NotBlank @Size(max = 50) String nombre,
         @NotBlank @Size(max = 100) String apellidos,

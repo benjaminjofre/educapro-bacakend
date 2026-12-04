@@ -3,7 +3,6 @@ package com.example.backendeduca.dto;
 import com.example.backendeduca.model.Usuario;
 import java.time.LocalDate;
 
-/** Datos públicos de un usuario: nunca expone la contraseña. */
 public record UsuarioResponse(
         Long id,
         String run,

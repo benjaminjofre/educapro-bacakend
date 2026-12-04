@@ -3,7 +3,6 @@ package com.example.backendeduca.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
-/** Nota (escala chilena 1.0 a 7.0) de un estudiante en una evaluación de un curso. */
 @Entity
 @Table(name = "calificacion")
 public class Calificacion {

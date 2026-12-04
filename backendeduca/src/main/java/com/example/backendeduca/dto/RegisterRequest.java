@@ -5,7 +5,6 @@ import com.example.backendeduca.validation.Rut;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
-/** Registro público: mismas reglas que "crear usuario" del administrador, pero sin elegir rol. */
 public record RegisterRequest(
         @NotBlank @Rut @Size(min = 7, max = 9) String run,
         @NotBlank @Size(max = 50) String nombre,

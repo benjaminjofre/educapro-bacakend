@@ -10,7 +10,6 @@ import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
-
     private static final String SECRET = "clave-de-pruebas-de-al-menos-32-caracteres-xx";
 
     private Usuario admin() {

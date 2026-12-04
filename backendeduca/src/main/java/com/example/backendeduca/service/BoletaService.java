@@ -49,7 +49,6 @@ public class BoletaService {
                     "El curso " + codigo + " no tiene cupos disponibles");
         }
 
-        // Si ya había una inscripción pendiente para ese RUT, se reutiliza
         Boleta boleta = boletas
                 .findFirstByRutAlumnoAndEstadoOrderByIdDesc(req.rut(), EstadoBoleta.PENDIENTE)
                 .orElseGet(Boleta::new);
@@ -94,18 +93,11 @@ public class BoletaService {
         return BoletaResponse.de(boletas.save(boleta));
     }
 
-    // ================= Checkout con carrito (flujo de la Evaluación 2/3) =================
-
-    /**
-     * Crea una boleta PENDIENTE con todos los ítems del carrito.
-     * Valida que cada curso exista y que haya cupos (stock) suficientes.
-     */
     @Transactional
     public BoletaResponse comprar(String emailUsuario, CompraRequest req) {
         Usuario usuario = usuarios.findByEmail(emailUsuario).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Usuario no encontrado"));
 
-        // Agrupa ítems repetidos del carrito: {CRS001:1, CRS001:2} -> {CRS001:3}
         Map<String, Integer> cantidades = new LinkedHashMap<>();
         for (CompraRequest.Item item : req.items()) {
             cantidades.merge(item.codigo().trim(), item.cantidad(), Integer::sum);
@@ -140,11 +132,6 @@ public class BoletaService {
         return BoletaResponse.de(boletas.save(boleta));
     }
 
-    /**
-     * Procesa el pago de una boleta PENDIENTE.
-     * - Si hay stock para todos los ítems -> PAGADA (vista "compra exitosa").
-     * - Si algún curso se quedó sin cupos -> RECHAZADA con motivo (vista "no se pudo realizar el pago").
-     */
     @Transactional
     public BoletaResponse pagarBoleta(Long id, String emailUsuario, boolean esAdmin) {
         Boleta boleta = boletas.findById(id).orElseThrow(() ->
@@ -175,7 +162,6 @@ public class BoletaService {
         return BoletaResponse.de(boletas.save(boleta));
     }
 
-    /** Historial de compras del usuario autenticado. */
     @Transactional(readOnly = true)
     public List<BoletaResponse> misBoletas(String emailUsuario) {
         return boletas.findByUsuarioEmailOrderByIdDesc(emailUsuario).stream().map(BoletaResponse::de).toList();
@@ -184,8 +170,6 @@ public class BoletaService {
     private long disponible(Curso curso) {
         return Math.max(0, curso.getTotalAnual() - detalles.sumarCantidad(curso.getCodigo(), EstadoBoleta.PAGADA));
     }
-
-    // ================= Consultas =================
 
     @Transactional(readOnly = true)
     public List<BoletaResponse> listar() {
@@ -198,7 +182,6 @@ public class BoletaService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Boleta no encontrada: " + id));
     }
 
-    /** "CRS001 - Fundamentos de Programación" -> "CRS001" */
     static String extraerCodigo(String curso) {
         String t = curso.trim();
         int i = t.indexOf(' ');

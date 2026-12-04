@@ -18,7 +18,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class StatsServiceTest {
-
     @Mock BoletaRepository boletas;
     @Mock UsuarioRepository usuarios;
     @Mock CursoRepository cursos;

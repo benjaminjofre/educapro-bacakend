@@ -2,7 +2,6 @@ package com.example.backendeduca.dto;
 
 import jakarta.validation.constraints.*;
 
-/** Reglas del Anexo 1 para "Nuevo / Editar producto". */
 public record CursoRequest(
         @Size(min = 3, max = 20, message = "el código debe tener entre 3 y 20 caracteres") String codigo,
         @NotBlank @Size(max = 100) String nombre,

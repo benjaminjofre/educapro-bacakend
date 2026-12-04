@@ -28,14 +28,12 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(s -> s.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        // Públicas
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
                         .requestMatchers("/api/health", "/api/v1/health").permitAll()
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
 
-                        // Gestión académica (antes que las reglas generales de /cursos/**)
                         .requestMatchers(HttpMethod.GET, "/api/v1/cursos/*/estudiantes",
                                 "/api/v1/cursos/*/calificaciones", "/api/v1/cursos/*/asistencias")
                         .hasAnyRole("PROFESOR", "COORDINADOR", "DIRECTOR", "ADMIN")
@@ -47,17 +45,14 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/estudiante/**").hasRole("ESTUDIANTE")
                         .requestMatchers("/api/v1/reportes/**").hasAnyRole("DIRECTOR", "COORDINADOR", "ADMIN")
 
-                        // Catálogo: lectura pública, stock solo para el panel, escritura solo ADMIN
                         .requestMatchers(HttpMethod.GET, "/api/v1/cursos/stock", "/api/v1/cursos/stock-critico")
                         .hasAnyRole("ADMIN", "VENDEDOR")
                         .requestMatchers(HttpMethod.GET, "/api/v1/cursos/**", "/api/v1/categorias/**").permitAll()
                         .requestMatchers("/api/v1/cursos/**", "/api/v1/categorias/**").hasRole("ADMIN")
 
-                        // Administración
                         .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/stats").hasRole("ADMIN")
 
-                        // Compras (el VENDEDOR no compra; solo ve órdenes)
                         .requestMatchers("/api/v1/inscribir", "/api/v1/pagar")
                         .hasAnyRole("ESTUDIANTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/boletas/mias").authenticated()

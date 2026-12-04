@@ -23,7 +23,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class UsuarioServiceTest {
-
     @Mock UsuarioRepository repo;
     @Mock BoletaRepository boletas;
     @Mock CursoRepository cursos;
@@ -84,7 +83,7 @@ class UsuarioServiceTest {
     void actualizar_sinClave_conservaLaAnteriorYPermiteMismoCorreo() {
         Usuario u = existente(1L, "ana@duoc.cl");
         when(repo.findById(1L)).thenReturn(Optional.of(u));
-        when(repo.findByEmail("ana@duoc.cl")).thenReturn(Optional.of(u)); // es el mismo usuario
+        when(repo.findByEmail("ana@duoc.cl")).thenReturn(Optional.of(u));
         when(repo.save(any(Usuario.class))).thenAnswer(i -> i.getArgument(0));
 
         UsuarioResponse r = service.actualizar(1L, req("ana@duoc.cl", null, Rol.ADMIN));

@@ -25,7 +25,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class CursoServiceTest {
-
     @Mock CursoRepository repo;
     @Mock CategoriaRepository categorias;
     @Mock DetalleBoletaRepository detalles;
@@ -120,7 +119,7 @@ class CursoServiceTest {
 
         Curso actualizado = service.actualizar("CRS001", req("OTRO-CODIGO"));
 
-        assertEquals("CRS001", actualizado.getCodigo());   // manda el código de la URL
+        assertEquals("CRS001", actualizado.getCodigo());
         assertEquals("Python", actualizado.getNombre());
     }
 
@@ -144,8 +143,6 @@ class CursoServiceTest {
 
         assertEstado(HttpStatus.CONFLICT, ex);
     }
-
-    // ---------- ofertas y stock crítico ----------
 
     @Test
     void crear_precioOfertaMayorOIgualAlPrecio_lanza400() {
@@ -171,7 +168,7 @@ class CursoServiceTest {
 
     @Test
     void stockCritico_devuelveSoloLosCursosBajoElUmbral() {
-        Curso bajo = curso("CRS001");      // totalAnual 500
+        Curso bajo = curso("CRS001");
         bajo.setStockCritico(10);
         Curso normal = curso("CRS002");
         normal.setStockCritico(10);

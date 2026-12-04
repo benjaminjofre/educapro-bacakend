@@ -24,19 +24,15 @@ public class Curso {
     private String duracion;
     private int cuposSeccion;
     private int totalAnual;
-    /** Nombre del profesor que se muestra en la tienda. */
     private String profesor;
 
-    /** Profesor (usuario con rol PROFESOR) asignado por el coordinador; es quien registra notas y asistencia. */
     @ManyToOne
     @JoinColumn(name = "profesor_id")
     private Usuario profesorAsignado;
     private int precio;
 
-    /** Precio rebajado; null = el curso no está en oferta. */
     private Integer precioOferta;
 
-    /** Umbral de alerta: si los cupos disponibles son <= a este valor, el curso está en stock crítico. */
     private Integer stockCritico;
 
     @Column(length = 500)
@@ -84,16 +80,13 @@ public class Curso {
     public void setProfesorAsignado(Usuario profesorAsignado) { this.profesorAsignado = profesorAsignado; }
     public void setProfesor(String profesor) { this.profesor = profesor; }
 
-    /** Id del profesor asignado (null si no tiene). */
     public Long getProfesorId() { return profesorAsignado != null ? profesorAsignado.getId() : null; }
     public void setStockCritico(Integer stockCritico) { this.stockCritico = stockCritico; }
 
-    /** true si tiene un precio de oferta menor al precio normal. */
     public boolean isEnOferta() {
         return precioOferta != null && precioOferta < precio;
     }
 
-    /** Precio que se cobra: el de oferta si corresponde, si no el normal. */
     public int getPrecioVigente() {
         return isEnOferta() ? precioOferta : precio;
     }

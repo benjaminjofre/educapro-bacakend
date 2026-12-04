@@ -10,8 +10,6 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 
 @Configuration
 public class DataLoader {
-
-    /** Un solo runner para garantizar el orden: migración -> cursos -> usuarios -> asignación de profesores. */
     @Bean
     CommandLineRunner cargarDatos(MigracionEsquema migracion, CursoRepository cursos,
                                   CategoriaRepository categorias, UsuarioRepository usuarios,
@@ -67,8 +65,8 @@ public class DataLoader {
             cursos.get(i).setDescripcion(descripciones[i]);
             cursos.get(i).setStockCritico(10);
         }
-        cursos.get(2).setPrecioOferta(160000);   // Marketing Digital en oferta
-        cursos.get(4).setPrecioOferta(190000);   // Gestión de Proyectos en oferta
+        cursos.get(2).setPrecioOferta(160000);
+        cursos.get(4).setPrecioOferta(190000);
         repo.saveAll(cursos);
     }
 

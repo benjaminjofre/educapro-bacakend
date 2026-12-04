@@ -7,12 +7,6 @@ import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Component;
 
-/**
- * Hibernate (ddl-auto=update) crea en MySQL las columnas @Enumerated como ENUM('A','B',...)
- * y después no las modifica. Al agregar valores nuevos (estado RECHAZADA, roles PROFESOR,
- * COORDINADOR, DIRECTOR) MySQL los rechazaría. Esta migración convierte esas columnas a VARCHAR(20)
- * una sola vez al arrancar. En otras bases de datos (H2 de los tests) no hace nada.
- */
 @Component
 public class MigracionEsquema {
     private static final Logger log = LoggerFactory.getLogger(MigracionEsquema.class);
@@ -29,7 +23,6 @@ public class MigracionEsquema {
         enumAVarchar("usuario", "rol");
     }
 
-    /** Nombres de tabla y columna son constantes internas (no vienen del usuario). */
     private void enumAVarchar(String tabla, String columna) {
         try {
             String tipo = jdbc.queryForList(

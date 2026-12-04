@@ -3,7 +3,6 @@ package com.example.backendeduca.dto;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
-/** Nota en escala chilena: 1.0 a 7.0 (aprobado desde 4.0). */
 public record CalificacionRequest(
         @NotBlank String cursoCodigo,
         @NotNull Long estudianteId,

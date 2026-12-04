@@ -44,7 +44,7 @@ public class AuthService {
         u.setRegion(req.region());
         u.setComuna(req.comuna());
         u.setDireccion(req.direccion().trim());
-        u.setRol(Rol.ESTUDIANTE);   // el registro público SIEMPRE crea clientes (rol ESTUDIANTE)
+        u.setRol(Rol.ESTUDIANTE);
         repo.save(u);
         return respuesta(u);
     }
@@ -57,11 +57,6 @@ public class AuthService {
         return respuesta(u);
     }
 
-    /**
-     * Renovación de tokens: recibe un refresh token válido y entrega un par nuevo.
-     * El rol se vuelve a leer desde la BD, así un cambio de rol o una cuenta eliminada
-     * se reflejan en la siguiente renovación.
-     */
     public AuthResponse refrescar(String refreshToken) {
         String email;
         try {
@@ -74,7 +69,6 @@ public class AuthService {
         return respuesta(u);
     }
 
-    /** Usuario de la sesión actual (permite restaurar la sesión al recargar la página). */
     public UsuarioResponse yo(String email) {
         return repo.findByEmail(email).map(UsuarioResponse::de).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.UNAUTHORIZED, "El usuario ya no existe"));

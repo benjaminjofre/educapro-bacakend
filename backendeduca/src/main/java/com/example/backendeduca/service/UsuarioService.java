@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
 
-/** Mantenedor de usuarios del panel administrador (solo ADMIN). */
 @Service
 public class UsuarioService {
     private final UsuarioRepository repo;
@@ -87,7 +86,6 @@ public class UsuarioService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado: " + id));
     }
 
-    /** Copia los datos del request validando que correo y RUN no pertenezcan a OTRO usuario. */
     private void aplicar(Usuario u, UsuarioRequest r) {
         String email = r.email().trim().toLowerCase();
         String run = r.run().trim().toUpperCase();

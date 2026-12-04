@@ -6,10 +6,6 @@ import com.example.backendeduca.validation.Rut;
 import jakarta.validation.constraints.*;
 import java.time.LocalDate;
 
-/**
- * Crear / editar usuario desde el administrador.
- * La contraseña es obligatoria al crear y opcional al editar (si viene vacía se conserva la actual).
- */
 public record UsuarioRequest(
         @NotBlank @Rut @Size(min = 7, max = 9) String run,
         @NotBlank @Size(max = 50) String nombre,

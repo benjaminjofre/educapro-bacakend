@@ -19,7 +19,6 @@ import org.springframework.web.context.WebApplicationContext;
 
 @SpringBootTest
 class SeguridadApiTest {
-
     @Autowired private WebApplicationContext context;
     private MockMvc mvc;
 
@@ -27,8 +26,6 @@ class SeguridadApiTest {
     void setUp() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
     }
-
-    // ---------- utilidades ----------
 
     private String token(String email, String password) throws Exception {
         String body = mvc.perform(post("/api/v1/auth/login")
@@ -41,7 +38,6 @@ class SeguridadApiTest {
 
     private static final AtomicInteger SECUENCIA = new AtomicInteger(21_000_000);
 
-    /** Genera un RUN válido y único para cada llamada. */
     private static String nuevoRun() {
         String cuerpo = String.valueOf(SECUENCIA.incrementAndGet());
         return cuerpo + RutValidator.calcularDv(cuerpo);
@@ -77,8 +73,6 @@ class SeguridadApiTest {
             """.formatted(codigo, nombre);
     }
 
-    // ---------- rutas públicas ----------
-
     @Test
     void catalogoDeCursos_esPublico() throws Exception {
         mvc.perform(get("/api/v1/cursos"))
@@ -91,8 +85,6 @@ class SeguridadApiTest {
     void documentacionOpenApi_esPublica() throws Exception {
         mvc.perform(get("/v3/api-docs")).andExpect(status().isOk());
     }
-
-    // ---------- autenticación ----------
 
     @Test
     void login_conClaveIncorrecta_devuelve401() throws Exception {
@@ -129,20 +121,16 @@ class SeguridadApiTest {
 
     @Test
     void registro_reglasDelEnunciado_dominioRunYLargoDeClave() throws Exception {
-        // Dominio no permitido
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registroJson(nuevoRun(), "ana@hotmail.com", "secreto1")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("@duoc.cl")));
-        // RUN con dígito verificador incorrecto
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registroJson("123456789", "ana1@duoc.cl", "secreto1")))
                 .andExpect(status().isBadRequest());
-        // Clave de más de 10 caracteres
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registroJson(nuevoRun(), "ana2@profesor.duoc.cl", "clave-demasiado-larga")))
                 .andExpect(status().isBadRequest());
-        // Todo correcto con @profesor.duoc.cl
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                         .content(registroJson(nuevoRun(), "ana3-" + UUID.randomUUID().toString().substring(0, 6)
                                 + "@profesor.duoc.cl", "abcd")))
@@ -158,11 +146,9 @@ class SeguridadApiTest {
         String refresh = JsonPath.read(body, "$.refreshToken");
         String acceso = JsonPath.read(body, "$.token");
 
-        // El refresh token NO sirve como token de acceso
         mvc.perform(get("/api/v1/stats").header("Authorization", "Bearer " + refresh))
                 .andExpect(status().isUnauthorized());
 
-        // Renovar
         String renovado = mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + refresh + "\"}"))
                 .andExpect(status().isOk())
@@ -172,20 +158,16 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/stats").header("Authorization", "Bearer " + nuevoAcceso))
                 .andExpect(status().isOk());
 
-        // Un token de acceso NO sirve para renovar
         mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"refreshToken\":\"" + acceso + "\"}"))
                 .andExpect(status().isUnauthorized());
 
-        // /me (restaurar sesión al recargar) requiere token y no expone la contraseña
         mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + acceso))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.email").value("admin@educapro.cl"))
                 .andExpect(jsonPath("$.password").doesNotExist());
     }
-
-    // ---------- CRUD de cursos y roles ----------
 
     @Test
     void crearCurso_sinToken_devuelve401() throws Exception {
@@ -210,29 +192,24 @@ class SeguridadApiTest {
     void crudDeCursos_comoAdmin_cicloCompleto() throws Exception {
         String auth = admin();
 
-        // Crear
         mvc.perform(post("/api/v1/cursos").header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON).content(cursoJson("TST100", "Original")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.area").value("Tecnologia"));
 
-        // Duplicado
         mvc.perform(post("/api/v1/cursos").header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON).content(cursoJson("TST100", "Original")))
                 .andExpect(status().isConflict());
 
-        // Actualizar
         mvc.perform(put("/api/v1/cursos/TST100").header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON).content(cursoJson("TST100", "Modificado")))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Modificado"));
 
-        // Detalle público
         mvc.perform(get("/api/v1/cursos/TST100"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.nombre").value("Modificado"));
 
-        // Eliminar y comprobar que ya no existe
         mvc.perform(delete("/api/v1/cursos/TST100").header("Authorization", auth))
                 .andExpect(status().isNoContent());
         mvc.perform(get("/api/v1/cursos/TST100")).andExpect(status().isNotFound());
@@ -245,8 +222,6 @@ class SeguridadApiTest {
                         .content("{\"codigo\":\"TST200\",\"nombre\":\"\",\"area\":\"\"}"))
                 .andExpect(status().isBadRequest());
     }
-
-    // ---------- restricción por rol ----------
 
     @Test
     void stats_soloAdministrador() throws Exception {
@@ -271,8 +246,6 @@ class SeguridadApiTest {
                 .andExpect(status().isOk());
     }
 
-    // ---------- flujo de negocio completo ----------
-
     @Test
     void flujoInscripcionYPago_conReglasDeNegocio() throws Exception {
         String est = estudiante();
@@ -282,24 +255,20 @@ class SeguridadApiTest {
              "telefono":"+56912345678","curso":"CRS002"}
             """.formatted(rut);
 
-        // Inscribir -> boleta PENDIENTE
         mvc.perform(post("/api/v1/inscribir").header("Authorization", est)
                         .contentType(MediaType.APPLICATION_JSON).content(inscripcion))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.data.estado").value("PENDIENTE"));
 
-        // Pagar -> PAGADA
         mvc.perform(post("/api/v1/pagar").header("Authorization", est)
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rut\":\"" + rut + "\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.estado").value("PAGADA"));
 
-        // Mismo RUT y mismo curso otra vez -> 409
         mvc.perform(post("/api/v1/inscribir").header("Authorization", est)
                         .contentType(MediaType.APPLICATION_JSON).content(inscripcion))
                 .andExpect(status().isConflict());
 
-        // El vendedor ve la orden
         mvc.perform(get("/api/v1/boletas").header("Authorization", vendedor()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").exists());
@@ -311,8 +280,6 @@ class SeguridadApiTest {
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rut\":\"99.999.999-9\"}"))
                 .andExpect(status().isNotFound());
     }
-
-    // ---------- mantenedor de usuarios ----------
 
     @Test
     void usuarios_soloAdmin() throws Exception {
@@ -341,10 +308,8 @@ class SeguridadApiTest {
         Integer id = JsonPath.read(creado, "$.id");
         String run = JsonPath.read(creado, "$.run");
 
-        // El nuevo vendedor puede iniciar sesión
         token(email, "clave1");
 
-        // Editar sin cambiar la clave
         mvc.perform(put("/api/v1/usuarios/" + id).header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(usuarioJson(run, email, null, "ESTUDIANTE")))
@@ -360,8 +325,6 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/usuarios/" + id).header("Authorization", auth))
                 .andExpect(status().isNotFound());
     }
-
-    // ---------- categorías, ofertas y stock ----------
 
     @Test
     void categoriasYOfertas_sonPublicas_stockCriticoSoloPanel() throws Exception {
@@ -386,8 +349,6 @@ class SeguridadApiTest {
                 .andExpect(status().isForbidden());
     }
 
-    // ---------- checkout con carrito ----------
-
     private static String compraJson(String itemsJson) {
         return """
             {"nombre":"Juan","apellidos":"Pérez","email":"juan@gmail.com","telefono":"+56912345678",
@@ -410,7 +371,6 @@ class SeguridadApiTest {
                 .andReturn().getResponse().getContentAsString();
         Integer id = JsonPath.read(orden, "$.data.id");
 
-        // El vendedor no puede pagar
         mvc.perform(post("/api/v1/boletas/" + id + "/pagar").header("Authorization", vendedor()))
                 .andExpect(status().isForbidden());
 
@@ -419,7 +379,6 @@ class SeguridadApiTest {
                 .andExpect(jsonPath("$.message").value("Pago completado con éxito"))
                 .andExpect(jsonPath("$.data.estado").value("PAGADA"));
 
-        // No se puede pagar dos veces
         mvc.perform(post("/api/v1/boletas/" + id + "/pagar").header("Authorization", est))
                 .andExpect(status().isConflict())
                 .andExpect(jsonPath("$.message").exists());
@@ -444,7 +403,6 @@ class SeguridadApiTest {
     @Test
     void checkout_sinCuposAlPagar_quedaRechazada() throws Exception {
         String auth = admin();
-        // Curso con un solo cupo
         mvc.perform(post("/api/v1/cursos").header("Authorization", auth)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(cursoJson("TST300", "Un cupo").replace("\"totalAnual\":500", "\"totalAnual\":1")))
@@ -473,9 +431,6 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/health")).andExpect(status().isOk());
     }
 
-    // ---------- gestión académica (contexto: profesor, coordinador, director, privacidad) ----------
-
-    /** Registra un estudiante nuevo, le compra y paga el curso indicado y devuelve {token, id}. */
     private String[] estudianteMatriculadoEn(String codigo) throws Exception {
         String email = "alumno-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
         mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
@@ -497,10 +452,9 @@ class SeguridadApiTest {
     @Test
     void flujoAcademico_profesorRegistraYEstudianteVeSoloLoSuyo() throws Exception {
         String prof = profesor();
-        String[] alumno = estudianteMatriculadoEn("CRS001");     // CRS001 está asignado al profesor demo
+        String[] alumno = estudianteMatriculadoEn("CRS001");
         String[] otro = estudianteMatriculadoEn("CRS001");
 
-        // El profesor ve sus cursos y los alumnos matriculados
         mvc.perform(get("/api/v1/profesor/cursos").header("Authorization", prof))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.codigo == 'CRS001')]").exists());
@@ -508,7 +462,6 @@ class SeguridadApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[?(@.id == " + alumno[1] + ")]").exists());
 
-        // Registra notas y asistencia
         mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + alumno[1]
@@ -520,7 +473,6 @@ class SeguridadApiTest {
                         .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + otro[1]
                                 + ",\"evaluacion\":\"Prueba 1\",\"nota\":3.2}"))
                 .andExpect(status().isCreated());
-        // Nota fuera de escala
         mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + alumno[1]
@@ -534,7 +486,6 @@ class SeguridadApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(2));
 
-        // El profesor NO puede calificar en un curso que no tiene asignado
         String[] alumnoCrs003 = estudianteMatriculadoEn("CRS003");
         mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
                         .contentType(MediaType.APPLICATION_JSON)
@@ -544,7 +495,6 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/cursos/CRS003/estudiantes").header("Authorization", prof))
                 .andExpect(status().isForbidden());
 
-        // Privacidad: el estudiante solo ve SU información
         mvc.perform(get("/api/v1/estudiante/calificaciones").header("Authorization", alumno[0]))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").value(1))
@@ -556,7 +506,6 @@ class SeguridadApiTest {
                 .andExpect(jsonPath("$[0].porcentajeAsistencia").value(100.0));
         mvc.perform(get("/api/v1/estudiante/asistencias").header("Authorization", otro[0]))
                 .andExpect(jsonPath("$[0].presente").value(false));
-        // ...y no puede ver los datos del curso completo ni registrar notas
         mvc.perform(get("/api/v1/cursos/CRS001/calificaciones").header("Authorization", alumno[0]))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/v1/calificaciones").header("Authorization", alumno[0])
@@ -565,7 +514,6 @@ class SeguridadApiTest {
                                 + ",\"evaluacion\":\"Trampa\",\"nota\":7}"))
                 .andExpect(status().isForbidden());
 
-        // Director: reporte consolidado, pero no puede registrar notas
         mvc.perform(get("/api/v1/reportes/academico").header("Authorization", director()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCursos").exists())
@@ -578,7 +526,6 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/reportes/academico").header("Authorization", alumno[0]))
                 .andExpect(status().isForbidden());
 
-        // El dashboard del admin ya no muestra un 92% fijo
         mvc.perform(get("/api/v1/stats").header("Authorization", admin()))
                 .andExpect(jsonPath("$.tasaAprobacion").value(org.hamcrest.Matchers.endsWith("%")));
     }
@@ -596,7 +543,6 @@ class SeguridadApiTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.profesorId").value(profesorId));
 
-        // El coordinador no edita el catálogo ni la tienda
         mvc.perform(delete("/api/v1/cursos/CRS005").header("Authorization", coord))
                 .andExpect(status().isForbidden());
         mvc.perform(put("/api/v1/cursos/CRS005/profesor").header("Authorization", vendedor())
@@ -605,7 +551,6 @@ class SeguridadApiTest {
         mvc.perform(get("/api/v1/profesores").header("Authorization", estudiante()))
                 .andExpect(status().isForbidden());
 
-        // Al editar el curso desde el admin no se pierde la asignación
         mvc.perform(get("/api/v1/cursos/CRS005"))
                 .andExpect(jsonPath("$.profesorId").value(profesorId));
     }

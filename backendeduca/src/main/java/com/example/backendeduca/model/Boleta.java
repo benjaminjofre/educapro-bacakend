@@ -23,7 +23,6 @@ public class Boleta {
     private String nombreAlumno;
     private String telefono;
 
-    // Datos de contacto y despacho ingresados en el checkout
     @Column(length = 100)
     private String emailContacto;
     @Column(length = 300)
@@ -35,7 +34,6 @@ public class Boleta {
     @Column(length = 500)
     private String indicaciones;
 
-    /** Motivo cuando el pago es RECHAZADO. */
     @Column(length = 300)
     private String motivoRechazo;
 

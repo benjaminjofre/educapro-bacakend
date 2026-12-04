@@ -30,8 +30,6 @@ public class AcademicoController {
         return new Actor(auth.getName(), Rol.valueOf(rol));
     }
 
-    // ---------- Coordinador ----------
-
     @GetMapping("/profesores")
     @Operation(summary = "Listar profesores (COORDINADOR, ADMIN)")
     public List<UsuarioResponse> profesores() {
@@ -43,8 +41,6 @@ public class AcademicoController {
     public Curso asignarProfesor(@PathVariable String codigo, @Valid @RequestBody AsignarProfesorRequest req) {
         return service.asignarProfesor(codigo, req.profesorId());
     }
-
-    // ---------- Profesor (y lectura para coordinador / director / admin) ----------
 
     @GetMapping("/profesor/cursos")
     @Operation(summary = "Cursos asignados al profesor autenticado (PROFESOR)")
@@ -103,8 +99,6 @@ public class AcademicoController {
         return service.registrarAsistencia(req, actor(auth));
     }
 
-    // ---------- Estudiante: solo su propia información ----------
-
     @GetMapping("/estudiante/cursos")
     @Operation(summary = "Mis cursos con promedio, estado y % de asistencia (ESTUDIANTE)")
     public List<ResumenCursoEstudianteResponse> misCursos(@Parameter(hidden = true) Authentication auth) {
@@ -122,8 +116,6 @@ public class AcademicoController {
     public List<AsistenciaResponse> misAsistencias(@Parameter(hidden = true) Authentication auth) {
         return service.misAsistencias(auth.getName());
     }
-
-    // ---------- Reportes ----------
 
     @GetMapping("/reportes/academico")
     @Operation(summary = "Reporte académico consolidado por curso (DIRECTOR, COORDINADOR, ADMIN)")

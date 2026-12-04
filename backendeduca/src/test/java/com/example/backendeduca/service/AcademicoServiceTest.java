@@ -21,7 +21,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class AcademicoServiceTest {
-
     @Mock CursoRepository cursos;
     @Mock UsuarioRepository usuarios;
     @Mock DetalleBoletaRepository detalles;
@@ -71,8 +70,6 @@ class AcademicoServiceTest {
         assertEquals(esperado.value(), ex.getStatusCode().value());
     }
 
-    // ---------- asignación ----------
-
     @Test
     void asignarProfesor_ok_actualizaNombreVisible() {
         Usuario profe = usuario(5L, "profe@duoc.cl", Rol.PROFESOR);
@@ -98,8 +95,6 @@ class AcademicoServiceTest {
         assertEstado(HttpStatus.BAD_REQUEST, ex);
     }
 
-    // ---------- calificaciones ----------
-
     private CalificacionRequest req(double nota) {
         return new CalificacionRequest("CRS001", 10L, "Prueba 1", nota, null);
     }
@@ -115,7 +110,7 @@ class AcademicoServiceTest {
 
         CalificacionResponse r = service.registrarCalificacion(req(5.55), PROFE);
 
-        assertEquals(5.6, r.nota());          // se redondea a un decimal
+        assertEquals(5.6, r.nota());
         assertEquals(LocalDate.now(), r.fecha());
     }
 
@@ -154,8 +149,6 @@ class AcademicoServiceTest {
         verify(calificaciones, never()).save(any());
     }
 
-    // ---------- asistencia ----------
-
     @Test
     void registrarAsistencia_actualizaElRegistroExistenteDelDia() {
         Usuario profe = usuario(5L, "profe@duoc.cl", Rol.PROFESOR);
@@ -175,10 +168,8 @@ class AcademicoServiceTest {
                 List.of(new AsistenciaRequest.Registro(10L, true))), PROFE);
 
         assertTrue(r.get(0).presente());
-        assertTrue(existente.isPresente());   // se actualizó el mismo registro, no se duplicó
+        assertTrue(existente.isPresente());
     }
-
-    // ---------- lectura y cálculos ----------
 
     @Test
     void estudiantesDelCurso_otroProfesor_lanza403() {

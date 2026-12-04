@@ -3,7 +3,6 @@ package com.example.backendeduca.model;
 import jakarta.persistence.*;
 import java.time.LocalDate;
 
-/** Asistencia de un estudiante a una clase (curso + fecha). Un registro por estudiante, curso y día. */
 @Entity
 @Table(name = "asistencia",
         uniqueConstraints = @UniqueConstraint(columnNames = {"estudiante_id", "producto_codigo", "fecha"}))

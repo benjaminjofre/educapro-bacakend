@@ -26,7 +26,6 @@ public class CursoService {
         this.detalles = detalles;
     }
 
-    /** Lista todos los cursos o, si se indica, solo los de una categoría. */
     public List<Curso> listar(String categoria) {
         if (categoria == null || categoria.isBlank()) {
             return repo.findAllByOrderByCodigoAsc();
@@ -47,13 +46,11 @@ public class CursoService {
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso no encontrado: " + codigo));
     }
 
-    /** Cupos disponibles de cada curso. */
     @Transactional(readOnly = true)
     public List<StockResponse> stock() {
         return repo.findAllByOrderByCodigoAsc().stream().map(this::stockDe).toList();
     }
 
-    /** Solo los cursos cuyo stock disponible es igual o inferior a su stock crítico. */
     @Transactional(readOnly = true)
     public List<StockResponse> stockCritico() {
         return stock().stream().filter(StockResponse::critico).toList();
@@ -87,7 +84,7 @@ public class CursoService {
     public Curso actualizar(String codigo, CursoRequest r) {
         Curso actual = buscar(codigo);
         Curso nuevo = aCurso(codigo, r);
-        nuevo.setProfesorAsignado(actual.getProfesorAsignado());   // la asignación la gestiona el coordinador
+        nuevo.setProfesorAsignado(actual.getProfesorAsignado());
         return repo.save(nuevo);
     }
 
