@@ -15,9 +15,11 @@ public class StatsService {
     private final UsuarioRepository usuarios;
     private final CursoRepository cursos;
     private final CursoService cursoService;
+    private final AcademicoService academico;
 
     public StatsService(BoletaRepository boletas, UsuarioRepository usuarios,
-                        CursoRepository cursos, CursoService cursoService) {
+                        CursoRepository cursos, CursoService cursoService, AcademicoService academico) {
+        this.academico = academico;
         this.boletas = boletas;
         this.usuarios = usuarios;
         this.cursos = cursos;
@@ -28,7 +30,7 @@ public class StatsService {
     public StatsResponse obtener() {
         long pagadas = boletas.countByEstado(EstadoBoleta.PAGADA);
         return new StatsResponse(
-                BASE_MATRICULAS + (int) pagadas, "92%", "24h",
+                BASE_MATRICULAS + (int) pagadas, tasaAprobacion(), "24h",
                 boletas.sumarTotalPorEstado(EstadoBoleta.PAGADA),
                 pagadas,
                 boletas.countByEstado(EstadoBoleta.PENDIENTE),
@@ -36,5 +38,12 @@ public class StatsService {
                 usuarios.count(),
                 cursos.count(),
                 cursoService.stockCritico().size());
+    }
+
+    /** Tasa de aprobación real (promedio >= 4.0) calculada desde las calificaciones. "N/D" si aún no hay notas. */
+    private String tasaAprobacion() {
+        Double tasa = academico.tasaAprobacionGlobal();
+        if (tasa == null) return "N/D";
+        return (tasa % 1 == 0 ? String.valueOf(tasa.intValue()) : String.valueOf(tasa)) + "%";
     }
 }

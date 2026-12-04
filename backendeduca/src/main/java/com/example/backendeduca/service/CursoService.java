@@ -85,8 +85,10 @@ public class CursoService {
 
     @Transactional
     public Curso actualizar(String codigo, CursoRequest r) {
-        buscar(codigo);
-        return repo.save(aCurso(codigo, r));
+        Curso actual = buscar(codigo);
+        Curso nuevo = aCurso(codigo, r);
+        nuevo.setProfesorAsignado(actual.getProfesorAsignado());   // la asignación la gestiona el coordinador
+        return repo.save(nuevo);
     }
 
     @Transactional

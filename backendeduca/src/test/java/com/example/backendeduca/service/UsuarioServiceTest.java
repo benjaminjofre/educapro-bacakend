@@ -9,6 +9,7 @@ import com.example.backendeduca.dto.UsuarioResponse;
 import com.example.backendeduca.model.Rol;
 import com.example.backendeduca.model.Usuario;
 import com.example.backendeduca.repository.BoletaRepository;
+import com.example.backendeduca.repository.CursoRepository;
 import com.example.backendeduca.repository.UsuarioRepository;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
@@ -25,6 +26,7 @@ class UsuarioServiceTest {
 
     @Mock UsuarioRepository repo;
     @Mock BoletaRepository boletas;
+    @Mock CursoRepository cursos;
     @Mock PasswordEncoder encoder;
     @InjectMocks UsuarioService service;
 
@@ -134,5 +136,20 @@ class UsuarioServiceTest {
         service.eliminar(2L, "admin@educapro.cl");
 
         verify(repo).delete(u);
+    }
+
+    @Test
+    void eliminar_profesorConCursosAsignados_lanza409() {
+        Usuario profe = existente(3L, "profe@duoc.cl");
+        profe.setRol(Rol.PROFESOR);
+        when(repo.findById(3L)).thenReturn(Optional.of(profe));
+        when(boletas.existsByUsuarioId(3L)).thenReturn(false);
+        when(cursos.existsByProfesorAsignadoId(3L)).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.eliminar(3L, "admin@educapro.cl"));
+
+        assertEstado(HttpStatus.CONFLICT, ex);
+        verify(repo, never()).delete(any());
     }
 }

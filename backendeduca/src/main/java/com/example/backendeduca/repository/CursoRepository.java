@@ -9,6 +9,8 @@ public interface CursoRepository extends JpaRepository<Curso, String> {
     List<Curso> findAllByOrderByCodigoAsc();
     List<Curso> findByCategoriaNombreIgnoreCaseOrderByCodigoAsc(String categoria);
     boolean existsByCategoriaId(Long categoriaId);
+    boolean existsByProfesorAsignadoId(Long profesorId);
+    List<Curso> findByProfesorAsignadoEmailOrderByCodigoAsc(String email);
 
     @Query("select c from Curso c where c.precioOferta is not null and c.precioOferta < c.precio order by c.codigo")
     List<Curso> findEnOferta();

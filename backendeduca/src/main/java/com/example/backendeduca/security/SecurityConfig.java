@@ -35,6 +35,18 @@ public class SecurityConfig {
                         .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
 
+                        // Gestión académica (antes que las reglas generales de /cursos/**)
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cursos/*/estudiantes",
+                                "/api/v1/cursos/*/calificaciones", "/api/v1/cursos/*/asistencias")
+                        .hasAnyRole("PROFESOR", "COORDINADOR", "DIRECTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/cursos/*/profesor").hasAnyRole("COORDINADOR", "ADMIN")
+                        .requestMatchers("/api/v1/profesores").hasAnyRole("COORDINADOR", "ADMIN")
+                        .requestMatchers("/api/v1/profesor/**").hasRole("PROFESOR")
+                        .requestMatchers("/api/v1/calificaciones/**", "/api/v1/asistencias/**")
+                        .hasAnyRole("PROFESOR", "ADMIN")
+                        .requestMatchers("/api/v1/estudiante/**").hasRole("ESTUDIANTE")
+                        .requestMatchers("/api/v1/reportes/**").hasAnyRole("DIRECTOR", "COORDINADOR", "ADMIN")
+
                         // Catálogo: lectura pública, stock solo para el panel, escritura solo ADMIN
                         .requestMatchers(HttpMethod.GET, "/api/v1/cursos/stock", "/api/v1/cursos/stock-critico")
                         .hasAnyRole("ADMIN", "VENDEDOR")

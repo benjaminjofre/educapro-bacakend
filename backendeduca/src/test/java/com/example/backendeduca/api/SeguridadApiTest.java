@@ -64,6 +64,10 @@ class SeguridadApiTest {
 
     private String admin() throws Exception { return "Bearer " + token("admin@educapro.cl", "admin123"); }
     private String vendedor() throws Exception { return "Bearer " + token("vendedor@educapro.cl", "vendedor123"); }
+    private String profesor() throws Exception { return "Bearer " + token("profesor@educapro.cl", "profesor123"); }
+    private String coordinador() throws Exception { return "Bearer " + token("coordinador@educapro.cl", "coord123"); }
+    private String director() throws Exception { return "Bearer " + token("director@educapro.cl", "director123"); }
+
     private String estudiante() throws Exception { return "Bearer " + token("estudiante@educapro.cl", "estudiante123"); }
 
     private static String cursoJson(String codigo, String nombre) {
@@ -467,5 +471,142 @@ class SeguridadApiTest {
     @Test
     void health_esPublico() throws Exception {
         mvc.perform(get("/api/v1/health")).andExpect(status().isOk());
+    }
+
+    // ---------- gestión académica (contexto: profesor, coordinador, director, privacidad) ----------
+
+    /** Registra un estudiante nuevo, le compra y paga el curso indicado y devuelve {token, id}. */
+    private String[] estudianteMatriculadoEn(String codigo) throws Exception {
+        String email = "alumno-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), email, "clave1")))
+                .andExpect(status().isCreated());
+        String auth = "Bearer " + token(email, "clave1");
+        Integer boleta = JsonPath.read(mvc.perform(post("/api/v1/boletas").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compraJson("[{\"codigo\":\"" + codigo + "\",\"cantidad\":1}]")))
+                .andExpect(status().isCreated())
+                .andReturn().getResponse().getContentAsString(), "$.data.id");
+        mvc.perform(post("/api/v1/boletas/" + boleta + "/pagar").header("Authorization", auth))
+                .andExpect(jsonPath("$.data.estado").value("PAGADA"));
+        Integer id = JsonPath.read(mvc.perform(get("/api/v1/auth/me").header("Authorization", auth))
+                .andReturn().getResponse().getContentAsString(), "$.id");
+        return new String[] {auth, String.valueOf(id)};
+    }
+
+    @Test
+    void flujoAcademico_profesorRegistraYEstudianteVeSoloLoSuyo() throws Exception {
+        String prof = profesor();
+        String[] alumno = estudianteMatriculadoEn("CRS001");     // CRS001 está asignado al profesor demo
+        String[] otro = estudianteMatriculadoEn("CRS001");
+
+        // El profesor ve sus cursos y los alumnos matriculados
+        mvc.perform(get("/api/v1/profesor/cursos").header("Authorization", prof))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.codigo == 'CRS001')]").exists());
+        mvc.perform(get("/api/v1/cursos/CRS001/estudiantes").header("Authorization", prof))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + alumno[1] + ")]").exists());
+
+        // Registra notas y asistencia
+        mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + alumno[1]
+                                + ",\"evaluacion\":\"Prueba 1\",\"nota\":6.5}"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.nota").value(6.5));
+        mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + otro[1]
+                                + ",\"evaluacion\":\"Prueba 1\",\"nota\":3.2}"))
+                .andExpect(status().isCreated());
+        // Nota fuera de escala
+        mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + alumno[1]
+                                + ",\"evaluacion\":\"Prueba 2\",\"nota\":8}"))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/asistencias").header("Authorization", prof)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"fecha\":\"2026-01-10\",\"registros\":["
+                                + "{\"estudianteId\":" + alumno[1] + ",\"presente\":true},"
+                                + "{\"estudianteId\":" + otro[1] + ",\"presente\":false}]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(2));
+
+        // El profesor NO puede calificar en un curso que no tiene asignado
+        String[] alumnoCrs003 = estudianteMatriculadoEn("CRS003");
+        mvc.perform(post("/api/v1/calificaciones").header("Authorization", prof)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS003\",\"estudianteId\":" + alumnoCrs003[1]
+                                + ",\"evaluacion\":\"Prueba 1\",\"nota\":5}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/cursos/CRS003/estudiantes").header("Authorization", prof))
+                .andExpect(status().isForbidden());
+
+        // Privacidad: el estudiante solo ve SU información
+        mvc.perform(get("/api/v1/estudiante/calificaciones").header("Authorization", alumno[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].nota").value(6.5));
+        mvc.perform(get("/api/v1/estudiante/cursos").header("Authorization", alumno[0]))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].cursoCodigo").value("CRS001"))
+                .andExpect(jsonPath("$[0].aprobado").value(true))
+                .andExpect(jsonPath("$[0].porcentajeAsistencia").value(100.0));
+        mvc.perform(get("/api/v1/estudiante/asistencias").header("Authorization", otro[0]))
+                .andExpect(jsonPath("$[0].presente").value(false));
+        // ...y no puede ver los datos del curso completo ni registrar notas
+        mvc.perform(get("/api/v1/cursos/CRS001/calificaciones").header("Authorization", alumno[0]))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/v1/calificaciones").header("Authorization", alumno[0])
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"estudianteId\":" + alumno[1]
+                                + ",\"evaluacion\":\"Trampa\",\"nota\":7}"))
+                .andExpect(status().isForbidden());
+
+        // Director: reporte consolidado, pero no puede registrar notas
+        mvc.perform(get("/api/v1/reportes/academico").header("Authorization", director()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalCursos").exists())
+                .andExpect(jsonPath("$.cursos[?(@.codigo == 'CRS001')].inscritos").exists());
+        mvc.perform(post("/api/v1/asistencias").header("Authorization", director())
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"cursoCodigo\":\"CRS001\",\"fecha\":\"2026-01-10\",\"registros\":["
+                                + "{\"estudianteId\":" + alumno[1] + ",\"presente\":false}]}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/reportes/academico").header("Authorization", alumno[0]))
+                .andExpect(status().isForbidden());
+
+        // El dashboard del admin ya no muestra un 92% fijo
+        mvc.perform(get("/api/v1/stats").header("Authorization", admin()))
+                .andExpect(jsonPath("$.tasaAprobacion").value(org.hamcrest.Matchers.endsWith("%")));
+    }
+
+    @Test
+    void coordinador_asignaProfesor_yVendedorNoPuede() throws Exception {
+        String coord = coordinador();
+        String profes = mvc.perform(get("/api/v1/profesores").header("Authorization", coord))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Integer profesorId = JsonPath.read(profes, "$[0].id");
+
+        mvc.perform(put("/api/v1/cursos/CRS005/profesor").header("Authorization", coord)
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"profesorId\":" + profesorId + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.profesorId").value(profesorId));
+
+        // El coordinador no edita el catálogo ni la tienda
+        mvc.perform(delete("/api/v1/cursos/CRS005").header("Authorization", coord))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/cursos/CRS005/profesor").header("Authorization", vendedor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"profesorId\":" + profesorId + "}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/profesores").header("Authorization", estudiante()))
+                .andExpect(status().isForbidden());
+
+        // Al editar el curso desde el admin no se pierde la asignación
+        mvc.perform(get("/api/v1/cursos/CRS005"))
+                .andExpect(jsonPath("$.profesorId").value(profesorId));
     }
 }

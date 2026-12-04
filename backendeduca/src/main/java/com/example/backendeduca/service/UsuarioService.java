@@ -4,6 +4,8 @@ import com.example.backendeduca.dto.UsuarioRequest;
 import com.example.backendeduca.dto.UsuarioResponse;
 import com.example.backendeduca.model.Usuario;
 import com.example.backendeduca.repository.BoletaRepository;
+import com.example.backendeduca.repository.CursoRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import com.example.backendeduca.repository.UsuarioRepository;
 import java.util.List;
 import java.util.Objects;
@@ -19,11 +21,14 @@ import org.springframework.web.server.ResponseStatusException;
 public class UsuarioService {
     private final UsuarioRepository repo;
     private final BoletaRepository boletas;
+    private final CursoRepository cursos;
     private final PasswordEncoder encoder;
 
-    public UsuarioService(UsuarioRepository repo, BoletaRepository boletas, PasswordEncoder encoder) {
+    public UsuarioService(UsuarioRepository repo, BoletaRepository boletas, CursoRepository cursos,
+                          PasswordEncoder encoder) {
         this.repo = repo;
         this.boletas = boletas;
+        this.cursos = cursos;
         this.encoder = encoder;
     }
 
@@ -64,7 +69,17 @@ public class UsuarioService {
             throw new ResponseStatusException(HttpStatus.CONFLICT,
                     "No se puede eliminar: el usuario tiene compras asociadas");
         }
-        repo.delete(u);
+        if (cursos.existsByProfesorAsignadoId(id)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede eliminar: el profesor tiene cursos asignados");
+        }
+        try {
+            repo.delete(u);
+            repo.flush();
+        } catch (DataIntegrityViolationException e) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "No se puede eliminar: el usuario tiene registros académicos asociados");
+        }
     }
 
     private Usuario obtener(Long id) {

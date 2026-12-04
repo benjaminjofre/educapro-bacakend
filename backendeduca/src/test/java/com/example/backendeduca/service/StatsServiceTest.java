@@ -23,6 +23,7 @@ class StatsServiceTest {
     @Mock UsuarioRepository usuarios;
     @Mock CursoRepository cursos;
     @Mock CursoService cursoService;
+    @Mock AcademicoService academico;
     @InjectMocks StatsService service;
 
     @Test
@@ -36,8 +37,11 @@ class StatsServiceTest {
         when(cursoService.stockCritico()).thenReturn(
                 List.of(new StockResponse("CRS001", "X", 10, 9, 1, 2, true)));
 
+        when(academico.tasaAprobacionGlobal()).thenReturn(75.0);
+
         StatsResponse r = service.obtener();
 
+        assertEquals("75%", r.tasaAprobacion());
         assertEquals(3205, r.totalMatriculas());
         assertEquals(1_000_000L, r.ventasTotales());
         assertEquals(5, r.boletasPagadas());
@@ -46,5 +50,12 @@ class StatsServiceTest {
         assertEquals(7, r.totalUsuarios());
         assertEquals(4, r.totalCursos());
         assertEquals(1, r.cursosStockCritico());
+    }
+
+    @Test
+    void obtener_sinCalificaciones_tasaDeAprobacionNoDisponible() {
+        when(academico.tasaAprobacionGlobal()).thenReturn(null);
+
+        assertEquals("N/D", service.obtener().tasaAprobacion());
     }
 }
