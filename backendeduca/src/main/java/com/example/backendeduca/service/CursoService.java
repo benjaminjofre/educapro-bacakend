@@ -1,10 +1,13 @@
 package com.example.backendeduca.service;
 
 import com.example.backendeduca.dto.CursoRequest;
+import com.example.backendeduca.dto.StockResponse;
 import com.example.backendeduca.model.Categoria;
 import com.example.backendeduca.model.Curso;
+import com.example.backendeduca.model.EstadoBoleta;
 import com.example.backendeduca.repository.CategoriaRepository;
 import com.example.backendeduca.repository.CursoRepository;
+import com.example.backendeduca.repository.DetalleBoletaRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,19 +18,57 @@ import org.springframework.web.server.ResponseStatusException;
 public class CursoService {
     private final CursoRepository repo;
     private final CategoriaRepository categorias;
+    private final DetalleBoletaRepository detalles;
 
-    public CursoService(CursoRepository repo, CategoriaRepository categorias) {
+    public CursoService(CursoRepository repo, CategoriaRepository categorias, DetalleBoletaRepository detalles) {
         this.repo = repo;
         this.categorias = categorias;
+        this.detalles = detalles;
+    }
+
+    /** Lista todos los cursos o, si se indica, solo los de una categoría. */
+    public List<Curso> listar(String categoria) {
+        if (categoria == null || categoria.isBlank()) {
+            return repo.findAllByOrderByCodigoAsc();
+        }
+        return repo.findByCategoriaNombreIgnoreCaseOrderByCodigoAsc(categoria.trim());
     }
 
     public List<Curso> listar() {
-        return repo.findAllByOrderByCodigoAsc();
+        return listar(null);
+    }
+
+    public List<Curso> ofertas() {
+        return repo.findEnOferta();
     }
 
     public Curso buscar(String codigo) {
         return repo.findById(codigo).orElseThrow(() ->
                 new ResponseStatusException(HttpStatus.NOT_FOUND, "Curso no encontrado: " + codigo));
+    }
+
+    /** Cupos disponibles de cada curso. */
+    @Transactional(readOnly = true)
+    public List<StockResponse> stock() {
+        return repo.findAllByOrderByCodigoAsc().stream().map(this::stockDe).toList();
+    }
+
+    /** Solo los cursos cuyo stock disponible es igual o inferior a su stock crítico. */
+    @Transactional(readOnly = true)
+    public List<StockResponse> stockCritico() {
+        return stock().stream().filter(StockResponse::critico).toList();
+    }
+
+    public int disponible(Curso c) {
+        long vendidos = detalles.sumarCantidad(c.getCodigo(), EstadoBoleta.PAGADA);
+        return (int) Math.max(0, c.getTotalAnual() - vendidos);
+    }
+
+    private StockResponse stockDe(Curso c) {
+        int disponible = disponible(c);
+        boolean critico = c.getStockCritico() != null && disponible <= c.getStockCritico();
+        return new StockResponse(c.getCodigo(), c.getNombre(), c.getTotalAnual(),
+                c.getTotalAnual() - disponible, disponible, c.getStockCritico(), critico);
     }
 
     @Transactional
@@ -61,9 +102,17 @@ public class CursoService {
     }
 
     private Curso aCurso(String codigo, CursoRequest r) {
+        if (r.precioOferta() != null && r.precioOferta() >= r.precio()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "El precio de oferta debe ser menor que el precio normal");
+        }
         Categoria categoria = categorias.findByNombre(r.area())
                 .orElseGet(() -> categorias.save(new Categoria(r.area())));
-        return new Curso(codigo, r.nombre(), categoria, r.duracion(), r.cuposSeccion(),
+        Curso c = new Curso(codigo, r.nombre(), categoria, r.duracion(), r.cuposSeccion(),
                 r.totalAnual(), r.profesor(), r.precio(), r.img());
+        c.setDescripcion(r.descripcion());
+        c.setPrecioOferta(r.precioOferta());
+        c.setStockCritico(r.stockCritico());
+        return c;
     }
 }

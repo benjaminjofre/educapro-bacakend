@@ -9,6 +9,10 @@ import com.example.backendeduca.model.Categoria;
 import com.example.backendeduca.model.Curso;
 import com.example.backendeduca.repository.CategoriaRepository;
 import com.example.backendeduca.repository.CursoRepository;
+import com.example.backendeduca.repository.DetalleBoletaRepository;
+import com.example.backendeduca.dto.StockResponse;
+import com.example.backendeduca.model.EstadoBoleta;
+import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,10 +28,16 @@ class CursoServiceTest {
 
     @Mock CursoRepository repo;
     @Mock CategoriaRepository categorias;
+    @Mock DetalleBoletaRepository detalles;
     @InjectMocks CursoService service;
 
     private CursoRequest req(String codigo) {
-        return new CursoRequest(codigo, "Python", "Tecnologia", "40 horas", 25, 500, "Juan", 260000, "");
+        return req(codigo, null, null);
+    }
+
+    private CursoRequest req(String codigo, Integer precioOferta, Integer stockCritico) {
+        return new CursoRequest(codigo, "Python", "Curso de Python", "Tecnologia", "40 horas", 25, 500,
+                "Juan", 260000, precioOferta, stockCritico, "");
     }
 
     private Curso curso(String codigo) {
@@ -133,5 +143,56 @@ class CursoServiceTest {
                 () -> service.eliminar("CRS001"));
 
         assertEstado(HttpStatus.CONFLICT, ex);
+    }
+
+    // ---------- ofertas y stock crítico ----------
+
+    @Test
+    void crear_precioOfertaMayorOIgualAlPrecio_lanza400() {
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.crear(req("CRS020", 260000, null)));
+
+        assertEstado(HttpStatus.BAD_REQUEST, ex);
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void crear_conOfertaYStockCritico_guardaLosCampos() {
+        when(categorias.findByNombre("Tecnologia")).thenReturn(Optional.of(new Categoria("Tecnologia")));
+        when(repo.save(any(Curso.class))).thenAnswer(i -> i.getArgument(0));
+
+        Curso c = service.crear(req("CRS021", 200000, 5));
+
+        assertTrue(c.isEnOferta());
+        assertEquals(200000, c.getPrecioVigente());
+        assertEquals(5, c.getStockCritico());
+        assertEquals("Curso de Python", c.getDescripcion());
+    }
+
+    @Test
+    void stockCritico_devuelveSoloLosCursosBajoElUmbral() {
+        Curso bajo = curso("CRS001");      // totalAnual 500
+        bajo.setStockCritico(10);
+        Curso normal = curso("CRS002");
+        normal.setStockCritico(10);
+        Curso sinUmbral = curso("CRS003");
+        when(repo.findAllByOrderByCodigoAsc()).thenReturn(List.of(bajo, normal, sinUmbral));
+        when(detalles.sumarCantidad("CRS001", EstadoBoleta.PAGADA)).thenReturn(495L);
+        when(detalles.sumarCantidad("CRS002", EstadoBoleta.PAGADA)).thenReturn(10L);
+        when(detalles.sumarCantidad("CRS003", EstadoBoleta.PAGADA)).thenReturn(500L);
+
+        List<StockResponse> criticos = service.stockCritico();
+
+        assertEquals(1, criticos.size());
+        assertEquals("CRS001", criticos.get(0).codigo());
+        assertEquals(5, criticos.get(0).disponible());
+    }
+
+    @Test
+    void listar_porCategoria_filtra() {
+        when(repo.findByCategoriaNombreIgnoreCaseOrderByCodigoAsc("Diseño")).thenReturn(List.of(curso("CRS002")));
+
+        assertEquals(1, service.listar("Diseño").size());
+        verify(repo, never()).findAllByOrderByCodigoAsc();
     }
 }

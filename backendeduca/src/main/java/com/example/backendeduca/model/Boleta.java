@@ -16,12 +16,28 @@ public class Boleta {
     private int total;
 
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = false, length = 20, columnDefinition = "varchar(20)")
     private EstadoBoleta estado = EstadoBoleta.PENDIENTE;
 
     private String rutAlumno;
     private String nombreAlumno;
     private String telefono;
+
+    // Datos de contacto y despacho ingresados en el checkout
+    @Column(length = 100)
+    private String emailContacto;
+    @Column(length = 300)
+    private String direccion;
+    @Column(length = 100)
+    private String region;
+    @Column(length = 100)
+    private String comuna;
+    @Column(length = 500)
+    private String indicaciones;
+
+    /** Motivo cuando el pago es RECHAZADO. */
+    @Column(length = 300)
+    private String motivoRechazo;
 
     @ManyToOne
     @JoinColumn(name = "usuario_id")
@@ -51,4 +67,16 @@ public class Boleta {
     public Usuario getUsuario() { return usuario; }
     public void setUsuario(Usuario usuario) { this.usuario = usuario; }
     public List<DetalleBoleta> getDetalles() { return detalles; }
+    public String getEmailContacto() { return emailContacto; }
+    public void setEmailContacto(String emailContacto) { this.emailContacto = emailContacto; }
+    public String getDireccion() { return direccion; }
+    public void setDireccion(String direccion) { this.direccion = direccion; }
+    public String getRegion() { return region; }
+    public void setRegion(String region) { this.region = region; }
+    public String getComuna() { return comuna; }
+    public void setComuna(String comuna) { this.comuna = comuna; }
+    public String getIndicaciones() { return indicaciones; }
+    public void setIndicaciones(String indicaciones) { this.indicaciones = indicaciones; }
+    public String getMotivoRechazo() { return motivoRechazo; }
+    public void setMotivoRechazo(String motivoRechazo) { this.motivoRechazo = motivoRechazo; }
 }

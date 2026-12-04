@@ -17,7 +17,12 @@ public record BoletaResponse(
         String email,
         String telefono,
         String curso,
-        List<Detalle> detalles
+        List<Detalle> detalles,
+        String direccion,
+        String region,
+        String comuna,
+        String indicaciones,
+        String motivoRechazo
 ) {
     public record Detalle(String codigo, String nombre, int cantidad, int precioUnitario, int subtotal) {}
 
@@ -29,9 +34,11 @@ public record BoletaResponse(
         String curso = detalles.isEmpty() ? ""
                 : detalles.get(0).codigo() + " - " + detalles.get(0).nombre();
         Usuario u = b.getUsuario();
+        String email = b.getEmailContacto() != null ? b.getEmailContacto() : (u != null ? u.getEmail() : null);
         return new BoletaResponse(b.getId(), b.getFecha(), b.getEstado().name(),
                 b.getEstado() == EstadoBoleta.PAGADA, b.getTotal(), b.getRutAlumno(),
                 b.getNombreAlumno() != null ? b.getNombreAlumno() : (u != null ? u.getNombre() : null),
-                u != null ? u.getEmail() : null, b.getTelefono(), curso, detalles);
+                email, b.getTelefono(), curso, detalles,
+                b.getDireccion(), b.getRegion(), b.getComuna(), b.getIndicaciones(), b.getMotivoRechazo());
     }
 }

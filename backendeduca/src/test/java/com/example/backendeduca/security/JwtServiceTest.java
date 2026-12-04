@@ -54,4 +54,22 @@ class JwtServiceTest {
 
         assertThrows(JwtException.class, () -> new JwtService(SECRET, 3_600_000).leer(token));
     }
+
+    @Test
+    void refreshToken_noSirveComoTokenDeAcceso() {
+        JwtService jwt = new JwtService(SECRET, 3_600_000);
+        String refresh = jwt.generarRefresh(admin());
+
+        assertThrows(JwtException.class, () -> jwt.leerAcceso(refresh));
+        assertEquals("admin@educapro.cl", jwt.leerRefresh(refresh).getSubject());
+    }
+
+    @Test
+    void tokenDeAcceso_noSirveParaRenovar() {
+        JwtService jwt = new JwtService(SECRET, 3_600_000);
+        String acceso = jwt.generar(admin());
+
+        assertThrows(JwtException.class, () -> jwt.leerRefresh(acceso));
+        assertEquals("ADMIN", jwt.leerAcceso(acceso).get("rol", String.class));
+    }
 }

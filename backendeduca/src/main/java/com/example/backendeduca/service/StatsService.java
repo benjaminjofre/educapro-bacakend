@@ -3,19 +3,38 @@ package com.example.backendeduca.service;
 import com.example.backendeduca.dto.StatsResponse;
 import com.example.backendeduca.model.EstadoBoleta;
 import com.example.backendeduca.repository.BoletaRepository;
+import com.example.backendeduca.repository.CursoRepository;
+import com.example.backendeduca.repository.UsuarioRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class StatsService {
     private static final int BASE_MATRICULAS = 3200;
     private final BoletaRepository boletas;
+    private final UsuarioRepository usuarios;
+    private final CursoRepository cursos;
+    private final CursoService cursoService;
 
-    public StatsService(BoletaRepository boletas) {
+    public StatsService(BoletaRepository boletas, UsuarioRepository usuarios,
+                        CursoRepository cursos, CursoService cursoService) {
         this.boletas = boletas;
+        this.usuarios = usuarios;
+        this.cursos = cursos;
+        this.cursoService = cursoService;
     }
 
+    @Transactional(readOnly = true)
     public StatsResponse obtener() {
-        int total = BASE_MATRICULAS + (int) boletas.countByEstado(EstadoBoleta.PAGADA);
-        return new StatsResponse(total, "92%", "24h");
+        long pagadas = boletas.countByEstado(EstadoBoleta.PAGADA);
+        return new StatsResponse(
+                BASE_MATRICULAS + (int) pagadas, "92%", "24h",
+                boletas.sumarTotalPorEstado(EstadoBoleta.PAGADA),
+                pagadas,
+                boletas.countByEstado(EstadoBoleta.PENDIENTE),
+                boletas.countByEstado(EstadoBoleta.RECHAZADA),
+                usuarios.count(),
+                cursos.count(),
+                cursoService.stockCritico().size());
     }
 }

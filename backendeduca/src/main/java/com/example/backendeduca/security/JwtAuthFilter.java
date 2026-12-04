@@ -26,7 +26,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         String header = request.getHeader("Authorization");
         if (header != null && header.startsWith("Bearer ")) {
             try {
-                Claims claims = jwtService.leer(header.substring(7));
+                Claims claims = jwtService.leerAcceso(header.substring(7));
                 var auth = new UsernamePasswordAuthenticationToken(
                         claims.getSubject(), null,
                         List.of(new SimpleGrantedAuthority("ROLE_" + claims.get("rol", String.class))));

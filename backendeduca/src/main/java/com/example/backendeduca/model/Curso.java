@@ -11,7 +11,11 @@ public class Curso {
     @Column(length = 20)
     private String codigo;
 
+    @Column(length = 100)
     private String nombre;
+
+    @Column(length = 500)
+    private String descripcion;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "categoria_id")
@@ -22,6 +26,12 @@ public class Curso {
     private int totalAnual;
     private String profesor;
     private int precio;
+
+    /** Precio rebajado; null = el curso no está en oferta. */
+    private Integer precioOferta;
+
+    /** Umbral de alerta: si los cupos disponibles son <= a este valor, el curso está en stock crítico. */
+    private Integer stockCritico;
 
     @Column(length = 500)
     private String img;
@@ -56,4 +66,21 @@ public class Curso {
     public String getProfesor() { return profesor; }
     public int getPrecio() { return precio; }
     public String getImg() { return img; }
+
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public Integer getPrecioOferta() { return precioOferta; }
+    public void setPrecioOferta(Integer precioOferta) { this.precioOferta = precioOferta; }
+    public Integer getStockCritico() { return stockCritico; }
+    public void setStockCritico(Integer stockCritico) { this.stockCritico = stockCritico; }
+
+    /** true si tiene un precio de oferta menor al precio normal. */
+    public boolean isEnOferta() {
+        return precioOferta != null && precioOferta < precio;
+    }
+
+    /** Precio que se cobra: el de oferta si corresponde, si no el normal. */
+    public int getPrecioVigente() {
+        return isEnOferta() ? precioOferta : precio;
+    }
 }

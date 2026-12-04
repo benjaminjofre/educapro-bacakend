@@ -5,7 +5,9 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import com.jayway.jsonpath.JsonPath;
+import com.example.backendeduca.validation.RutValidator;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -35,6 +37,29 @@ class SeguridadApiTest {
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         return JsonPath.read(body, "$.token");
+    }
+
+    private static final AtomicInteger SECUENCIA = new AtomicInteger(21_000_000);
+
+    /** Genera un RUN válido y único para cada llamada. */
+    private static String nuevoRun() {
+        String cuerpo = String.valueOf(SECUENCIA.incrementAndGet());
+        return cuerpo + RutValidator.calcularDv(cuerpo);
+    }
+
+    private static String registroJson(String run, String email, String password) {
+        return """
+            {"run":"%s","nombre":"Ana","apellidos":"Pérez Soto","email":"%s","password":"%s",
+             "fechaNacimiento":"2000-05-10","region":"Región Metropolitana","comuna":"Santiago",
+             "direccion":"Av. Siempre Viva 123"}
+            """.formatted(run, email, password);
+    }
+
+    private static String usuarioJson(String run, String email, String password, String rol) {
+        return """
+            {"run":"%s","nombre":"Pedro","apellidos":"Soto","email":"%s","password":%s,"rol":"%s",
+             "region":"Valparaíso","comuna":"Viña del Mar","direccion":"Calle 1"}
+            """.formatted(run, email, password == null ? "null" : "\"" + password + "\"", rol);
     }
 
     private String admin() throws Exception { return "Bearer " + token("admin@educapro.cl", "admin123"); }
@@ -75,15 +100,17 @@ class SeguridadApiTest {
 
     @Test
     void registro_creaEstudianteYRechazaCorreoDuplicado() throws Exception {
-        String email = "nuevo-" + UUID.randomUUID() + "@correo.cl";
-        String body = "{\"nombre\":\"Ana\",\"email\":\"" + email + "\",\"password\":\"secreto1\"}";
+        String email = "nuevo-" + UUID.randomUUID().toString().substring(0, 8) + "@gmail.com";
 
-        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), email, "secreto1")))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.rol").value("ESTUDIANTE"))
-                .andExpect(jsonPath("$.token").exists());
+                .andExpect(jsonPath("$.token").exists())
+                .andExpect(jsonPath("$.refreshToken").exists());
 
-        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(body))
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), email, "secreto1")))
                 .andExpect(status().isConflict());
     }
 
@@ -94,6 +121,64 @@ class SeguridadApiTest {
                         .content("{\"nombre\":\"\",\"email\":\"no-es-correo\",\"password\":\"123\"}"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.message").exists());
+    }
+
+    @Test
+    void registro_reglasDelEnunciado_dominioRunYLargoDeClave() throws Exception {
+        // Dominio no permitido
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), "ana@hotmail.com", "secreto1")))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(org.hamcrest.Matchers.containsString("@duoc.cl")));
+        // RUN con dígito verificador incorrecto
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson("123456789", "ana1@duoc.cl", "secreto1")))
+                .andExpect(status().isBadRequest());
+        // Clave de más de 10 caracteres
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), "ana2@profesor.duoc.cl", "clave-demasiado-larga")))
+                .andExpect(status().isBadRequest());
+        // Todo correcto con @profesor.duoc.cl
+        mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                        .content(registroJson(nuevoRun(), "ana3-" + UUID.randomUUID().toString().substring(0, 6)
+                                + "@profesor.duoc.cl", "abcd")))
+                .andExpect(status().isCreated());
+    }
+
+    @Test
+    void refresh_entregaNuevoTokenYMeRestauraLaSesion() throws Exception {
+        String body = mvc.perform(post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"email\":\"admin@educapro.cl\",\"password\":\"admin123\"}"))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        String refresh = JsonPath.read(body, "$.refreshToken");
+        String acceso = JsonPath.read(body, "$.token");
+
+        // El refresh token NO sirve como token de acceso
+        mvc.perform(get("/api/v1/stats").header("Authorization", "Bearer " + refresh))
+                .andExpect(status().isUnauthorized());
+
+        // Renovar
+        String renovado = mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + refresh + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("ADMIN"))
+                .andReturn().getResponse().getContentAsString();
+        String nuevoAcceso = JsonPath.read(renovado, "$.token");
+        mvc.perform(get("/api/v1/stats").header("Authorization", "Bearer " + nuevoAcceso))
+                .andExpect(status().isOk());
+
+        // Un token de acceso NO sirve para renovar
+        mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"refreshToken\":\"" + acceso + "\"}"))
+                .andExpect(status().isUnauthorized());
+
+        // /me (restaurar sesión al recargar) requiere token y no expone la contraseña
+        mvc.perform(get("/api/v1/auth/me")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/auth/me").header("Authorization", "Bearer " + acceso))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.email").value("admin@educapro.cl"))
+                .andExpect(jsonPath("$.password").doesNotExist());
     }
 
     // ---------- CRUD de cursos y roles ----------
@@ -221,5 +306,166 @@ class SeguridadApiTest {
         mvc.perform(post("/api/v1/pagar").header("Authorization", estudiante())
                         .contentType(MediaType.APPLICATION_JSON).content("{\"rut\":\"99.999.999-9\"}"))
                 .andExpect(status().isNotFound());
+    }
+
+    // ---------- mantenedor de usuarios ----------
+
+    @Test
+    void usuarios_soloAdmin() throws Exception {
+        mvc.perform(get("/api/v1/usuarios")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/usuarios").header("Authorization", vendedor()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/usuarios").header("Authorization", estudiante()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/usuarios").header("Authorization", admin()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].email").exists())
+                .andExpect(jsonPath("$[0].password").doesNotExist());
+    }
+
+    @Test
+    void crudDeUsuarios_comoAdmin_cicloCompleto() throws Exception {
+        String auth = admin();
+        String email = "pedro-" + UUID.randomUUID().toString().substring(0, 6) + "@duoc.cl";
+
+        String creado = mvc.perform(post("/api/v1/usuarios").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson(nuevoRun(), email, "clave1", "VENDEDOR")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.rol").value("VENDEDOR"))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(creado, "$.id");
+        String run = JsonPath.read(creado, "$.run");
+
+        // El nuevo vendedor puede iniciar sesión
+        token(email, "clave1");
+
+        // Editar sin cambiar la clave
+        mvc.perform(put("/api/v1/usuarios/" + id).header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(usuarioJson(run, email, null, "ESTUDIANTE")))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.rol").value("ESTUDIANTE"));
+        token(email, "clave1");
+
+        mvc.perform(get("/api/v1/usuarios/" + id).header("Authorization", auth))
+                .andExpect(status().isOk());
+
+        mvc.perform(delete("/api/v1/usuarios/" + id).header("Authorization", auth))
+                .andExpect(status().isNoContent());
+        mvc.perform(get("/api/v1/usuarios/" + id).header("Authorization", auth))
+                .andExpect(status().isNotFound());
+    }
+
+    // ---------- categorías, ofertas y stock ----------
+
+    @Test
+    void categoriasYOfertas_sonPublicas_stockCriticoSoloPanel() throws Exception {
+        mvc.perform(get("/api/v1/categorias"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].nombre").exists());
+        mvc.perform(get("/api/v1/cursos").param("categoria", "Marketing"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].area").value("Marketing"));
+        mvc.perform(get("/api/v1/cursos/ofertas"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].enOferta").value(true));
+
+        mvc.perform(get("/api/v1/cursos/stock-critico")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/v1/cursos/stock-critico").header("Authorization", estudiante()))
+                .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/cursos/stock-critico").header("Authorization", vendedor()))
+                .andExpect(status().isOk());
+
+        mvc.perform(post("/api/v1/categorias").header("Authorization", vendedor())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"nombre\":\"Idiomas\"}"))
+                .andExpect(status().isForbidden());
+    }
+
+    // ---------- checkout con carrito ----------
+
+    private static String compraJson(String itemsJson) {
+        return """
+            {"nombre":"Juan","apellidos":"Pérez","email":"juan@gmail.com","telefono":"+56912345678",
+             "direccion":"Av. Siempre Viva 123","region":"Región Metropolitana","comuna":"Santiago",
+             "items":%s}
+            """.formatted(itemsJson);
+    }
+
+    @Test
+    void checkout_carritoPagoYHistorial() throws Exception {
+        String est = estudiante();
+
+        String orden = mvc.perform(post("/api/v1/boletas").header("Authorization", est)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compraJson("[{\"codigo\":\"CRS001\",\"cantidad\":1},{\"codigo\":\"CRS004\",\"cantidad\":2}]")))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.estado").value("PENDIENTE"))
+                .andExpect(jsonPath("$.data.detalles.length()").value(2))
+                .andExpect(jsonPath("$.data.total").value(250000 + 2 * 280000))
+                .andReturn().getResponse().getContentAsString();
+        Integer id = JsonPath.read(orden, "$.data.id");
+
+        // El vendedor no puede pagar
+        mvc.perform(post("/api/v1/boletas/" + id + "/pagar").header("Authorization", vendedor()))
+                .andExpect(status().isForbidden());
+
+        mvc.perform(post("/api/v1/boletas/" + id + "/pagar").header("Authorization", est))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("Pago completado con éxito"))
+                .andExpect(jsonPath("$.data.estado").value("PAGADA"));
+
+        // No se puede pagar dos veces
+        mvc.perform(post("/api/v1/boletas/" + id + "/pagar").header("Authorization", est))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").exists());
+
+        mvc.perform(get("/api/v1/boletas/mias").header("Authorization", est))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(id));
+    }
+
+    @Test
+    void checkout_carritoVacioOCursoInexistente() throws Exception {
+        String est = estudiante();
+        mvc.perform(post("/api/v1/boletas").header("Authorization", est)
+                        .contentType(MediaType.APPLICATION_JSON).content(compraJson("[]")))
+                .andExpect(status().isBadRequest());
+        mvc.perform(post("/api/v1/boletas").header("Authorization", est)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(compraJson("[{\"codigo\":\"NOEXISTE\",\"cantidad\":1}]")))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void checkout_sinCuposAlPagar_quedaRechazada() throws Exception {
+        String auth = admin();
+        // Curso con un solo cupo
+        mvc.perform(post("/api/v1/cursos").header("Authorization", auth)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(cursoJson("TST300", "Un cupo").replace("\"totalAnual\":500", "\"totalAnual\":1")))
+                .andExpect(status().isCreated());
+
+        String est = estudiante();
+        String item = compraJson("[{\"codigo\":\"TST300\",\"cantidad\":1}]");
+        Integer primera = JsonPath.read(mvc.perform(post("/api/v1/boletas").header("Authorization", est)
+                .contentType(MediaType.APPLICATION_JSON).content(item))
+                .andReturn().getResponse().getContentAsString(), "$.data.id");
+        Integer segunda = JsonPath.read(mvc.perform(post("/api/v1/boletas").header("Authorization", est)
+                .contentType(MediaType.APPLICATION_JSON).content(item))
+                .andReturn().getResponse().getContentAsString(), "$.data.id");
+
+        mvc.perform(post("/api/v1/boletas/" + primera + "/pagar").header("Authorization", est))
+                .andExpect(jsonPath("$.data.estado").value("PAGADA"));
+        mvc.perform(post("/api/v1/boletas/" + segunda + "/pagar").header("Authorization", est))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.message").value("No se pudo realizar el pago"))
+                .andExpect(jsonPath("$.data.estado").value("RECHAZADA"))
+                .andExpect(jsonPath("$.data.motivoRechazo").exists());
+    }
+
+    @Test
+    void health_esPublico() throws Exception {
+        mvc.perform(get("/api/v1/health")).andExpect(status().isOk());
     }
 }
