@@ -1,0 +1,17 @@
+# Compilación Maven
+target/
+**/target/
+
+# IDE
+.idea/
+*.iml
+.vscode/
+*.swp
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Variables de entorno locales (credenciales)
+.env
+*.env

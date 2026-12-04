@@ -10,7 +10,6 @@ import io.jsonwebtoken.JwtException;
 import org.junit.jupiter.api.Test;
 
 class JwtServiceTest {
-
     private static final String SECRET = "clave-de-pruebas-de-al-menos-32-caracteres-xx";
 
     private Usuario admin() {
@@ -53,5 +52,23 @@ class JwtServiceTest {
                 .generar(admin());
 
         assertThrows(JwtException.class, () -> new JwtService(SECRET, 3_600_000).leer(token));
+    }
+
+    @Test
+    void refreshToken_noSirveComoTokenDeAcceso() {
+        JwtService jwt = new JwtService(SECRET, 3_600_000);
+        String refresh = jwt.generarRefresh(admin());
+
+        assertThrows(JwtException.class, () -> jwt.leerAcceso(refresh));
+        assertEquals("admin@educapro.cl", jwt.leerRefresh(refresh).getSubject());
+    }
+
+    @Test
+    void tokenDeAcceso_noSirveParaRenovar() {
+        JwtService jwt = new JwtService(SECRET, 3_600_000);
+        String acceso = jwt.generar(admin());
+
+        assertThrows(JwtException.class, () -> jwt.leerRefresh(acceso));
+        assertEquals("ADMIN", jwt.leerAcceso(acceso).get("rol", String.class));
     }
 }

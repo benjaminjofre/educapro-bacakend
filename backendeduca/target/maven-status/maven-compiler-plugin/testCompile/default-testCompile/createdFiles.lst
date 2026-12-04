@@ -1,7 +1,0 @@
-com\example\backendeduca\service\AuthServiceTest.class
-com\example\backendeduca\service\BoletaServiceTest.class
-com\example\backendeduca\service\CursoServiceTest.class
-com\example\backendeduca\service\StatsServiceTest.class
-com\example\backendeduca\security\JwtServiceTest.class
-com\example\backendeduca\api\SeguridadApiTest.class
-com\example\backendeduca\BackendeducaApplicationTests.class

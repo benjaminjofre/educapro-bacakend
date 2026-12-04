@@ -11,6 +11,8 @@ import com.example.backendeduca.model.Rol;
 import com.example.backendeduca.model.Usuario;
 import com.example.backendeduca.repository.UsuarioRepository;
 import com.example.backendeduca.security.JwtService;
+import io.jsonwebtoken.Claims;
+import io.jsonwebtoken.ExpiredJwtException;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -24,7 +26,6 @@ import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
-
     @Mock UsuarioRepository repo;
     @Mock PasswordEncoder encoder;
     @Mock JwtService jwt;
@@ -39,31 +40,51 @@ class AuthServiceTest {
         return u;
     }
 
+    private RegisterRequest registro(String run, String email) {
+        return new RegisterRequest(run, "Ana", "Pérez Soto", email, "secreto1",
+                null, "Región Metropolitana", "Santiago", "Av. Siempre Viva 123");
+    }
+
     @Test
     void registrar_siempreCreaEstudianteConClaveCifradaYCorreoEnMinusculas() {
         when(encoder.encode("secreto1")).thenReturn("HASH");
         when(jwt.generar(any(Usuario.class))).thenReturn("TOKEN");
+        when(jwt.generarRefresh(any(Usuario.class))).thenReturn("REFRESH");
 
-        AuthResponse r = service.registrar(new RegisterRequest("Ana", "Ana@Correo.CL", "secreto1"));
+        AuthResponse r = service.registrar(registro("20000003k", "Ana@Gmail.COM"));
 
         ArgumentCaptor<Usuario> captor = ArgumentCaptor.forClass(Usuario.class);
         verify(repo).save(captor.capture());
         Usuario guardado = captor.getValue();
 
         assertEquals(Rol.ESTUDIANTE, guardado.getRol());
-        assertEquals("ana@correo.cl", guardado.getEmail());
+        assertEquals("ana@gmail.com", guardado.getEmail());
+        assertEquals("20000003K", guardado.getRun());
+        assertEquals("Pérez Soto", guardado.getApellidos());
         assertEquals("HASH", guardado.getPassword());
         assertNotEquals("secreto1", guardado.getPassword());
         assertEquals("TOKEN", r.token());
+        assertEquals("REFRESH", r.refreshToken());
         assertEquals("ESTUDIANTE", r.rol());
     }
 
     @Test
-    void registrar_correoYaRegistrado_lanza409() {
-        when(repo.existsByEmail("ana@correo.cl")).thenReturn(true);
+    void registrar_runYaRegistrado_lanza409() {
+        when(repo.existsByRun("20000003K")).thenReturn(true);
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
-                () -> service.registrar(new RegisterRequest("Ana", "ana@correo.cl", "secreto1")));
+                () -> service.registrar(registro("20000003K", "ana@gmail.com")));
+
+        assertEquals(HttpStatus.CONFLICT.value(), ex.getStatusCode().value());
+        verify(repo, never()).save(any());
+    }
+
+    @Test
+    void registrar_correoYaRegistrado_lanza409() {
+        when(repo.existsByEmail("ana@gmail.com")).thenReturn(true);
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.registrar(registro("20000003K", "ana@gmail.com")));
 
         assertEquals(HttpStatus.CONFLICT.value(), ex.getStatusCode().value());
         verify(repo, never()).save(any());
@@ -101,6 +122,46 @@ class AuthServiceTest {
 
         ResponseStatusException ex = assertThrows(ResponseStatusException.class,
                 () -> service.login(new LoginRequest("nadie@educapro.cl", "x")));
+
+        assertEquals(HttpStatus.UNAUTHORIZED.value(), ex.getStatusCode().value());
+    }
+
+    @Test
+    void refrescar_tokenValido_devuelveNuevoParDeTokensConRolActual() {
+        Usuario u = usuario("admin@educapro.cl", "HASH", Rol.ADMIN);
+        Claims claims = mock(Claims.class);
+        when(claims.getSubject()).thenReturn("admin@educapro.cl");
+        when(jwt.leerRefresh("REFRESH")).thenReturn(claims);
+        when(repo.findByEmail("admin@educapro.cl")).thenReturn(Optional.of(u));
+        when(jwt.generar(u)).thenReturn("NUEVO");
+        when(jwt.generarRefresh(u)).thenReturn("NUEVO-REFRESH");
+
+        AuthResponse r = service.refrescar("REFRESH");
+
+        assertEquals("NUEVO", r.token());
+        assertEquals("NUEVO-REFRESH", r.refreshToken());
+        assertEquals("ADMIN", r.rol());
+    }
+
+    @Test
+    void refrescar_tokenExpiradoOInvalido_lanza401() {
+        when(jwt.leerRefresh("MALO")).thenThrow(new ExpiredJwtException(null, null, "expirado"));
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.refrescar("MALO"));
+
+        assertEquals(HttpStatus.UNAUTHORIZED.value(), ex.getStatusCode().value());
+    }
+
+    @Test
+    void refrescar_usuarioEliminado_lanza401() {
+        Claims claims = mock(Claims.class);
+        when(claims.getSubject()).thenReturn("borrado@gmail.com");
+        when(jwt.leerRefresh("REFRESH")).thenReturn(claims);
+        when(repo.findByEmail("borrado@gmail.com")).thenReturn(Optional.empty());
+
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.refrescar("REFRESH"));
 
         assertEquals(HttpStatus.UNAUTHORIZED.value(), ex.getStatusCode().value());
     }

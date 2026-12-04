@@ -12,7 +12,8 @@ import org.springframework.context.annotation.Configuration;
         info = @Info(
                 title = "API EducaPro",
                 version = "v1",
-                description = "API REST de EducaPro: cursos, inscripciones, pagos y autenticación con JWT"),
+                description = "API REST de EducaPro: cursos (productos), categorías, usuarios, "
+                        + "checkout/boletas y autenticación con JWT (acceso + refresh)"),
         security = @SecurityRequirement(name = "bearerAuth"))
 @SecurityScheme(
         name = "bearerAuth",

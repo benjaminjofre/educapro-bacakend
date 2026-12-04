@@ -1,6 +1,7 @@
 package com.example.backendeduca.controller;
 
 import com.example.backendeduca.dto.CursoRequest;
+import com.example.backendeduca.dto.StockResponse;
 import com.example.backendeduca.model.Curso;
 import com.example.backendeduca.service.CursoService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -21,9 +22,27 @@ public class CursoController {
     }
 
     @GetMapping
-    @Operation(summary = "Listar todos los cursos")
-    public List<Curso> listar() {
-        return service.listar();
+    @Operation(summary = "Listar cursos (opcional: ?categoria=Tecnología)")
+    public List<Curso> listar(@RequestParam(required = false) String categoria) {
+        return service.listar(categoria);
+    }
+
+    @GetMapping("/ofertas")
+    @Operation(summary = "Listar cursos en oferta")
+    public List<Curso> ofertas() {
+        return service.ofertas();
+    }
+
+    @GetMapping("/stock")
+    @Operation(summary = "Cupos disponibles de cada curso (ADMIN, VENDEDOR)")
+    public List<StockResponse> stock() {
+        return service.stock();
+    }
+
+    @GetMapping("/stock-critico")
+    @Operation(summary = "Cursos con stock igual o inferior a su stock crítico (ADMIN, VENDEDOR)")
+    public List<StockResponse> stockCritico() {
+        return service.stockCritico();
     }
 
     @GetMapping("/{codigo}")

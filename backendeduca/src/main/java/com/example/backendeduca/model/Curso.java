@@ -11,7 +11,11 @@ public class Curso {
     @Column(length = 20)
     private String codigo;
 
+    @Column(length = 100)
     private String nombre;
+
+    @Column(length = 500)
+    private String descripcion;
 
     @ManyToOne(optional = false)
     @JoinColumn(name = "categoria_id")
@@ -21,7 +25,15 @@ public class Curso {
     private int cuposSeccion;
     private int totalAnual;
     private String profesor;
+
+    @ManyToOne
+    @JoinColumn(name = "profesor_id")
+    private Usuario profesorAsignado;
     private int precio;
+
+    private Integer precioOferta;
+
+    private Integer stockCritico;
 
     @Column(length = 500)
     private String img;
@@ -56,4 +68,26 @@ public class Curso {
     public String getProfesor() { return profesor; }
     public int getPrecio() { return precio; }
     public String getImg() { return img; }
+
+    public String getDescripcion() { return descripcion; }
+    public void setDescripcion(String descripcion) { this.descripcion = descripcion; }
+    public Integer getPrecioOferta() { return precioOferta; }
+    public void setPrecioOferta(Integer precioOferta) { this.precioOferta = precioOferta; }
+    public Integer getStockCritico() { return stockCritico; }
+
+    @JsonIgnore
+    public Usuario getProfesorAsignado() { return profesorAsignado; }
+    public void setProfesorAsignado(Usuario profesorAsignado) { this.profesorAsignado = profesorAsignado; }
+    public void setProfesor(String profesor) { this.profesor = profesor; }
+
+    public Long getProfesorId() { return profesorAsignado != null ? profesorAsignado.getId() : null; }
+    public void setStockCritico(Integer stockCritico) { this.stockCritico = stockCritico; }
+
+    public boolean isEnOferta() {
+        return precioOferta != null && precioOferta < precio;
+    }
+
+    public int getPrecioVigente() {
+        return isEnOferta() ? precioOferta : precio;
+    }
 }

@@ -1,4 +1,0 @@
--------------------------------------------------------------------------------
-Test set: com.example.backendeduca.service.BoletaServiceTest
--------------------------------------------------------------------------------
-Tests run: 11, Failures: 0, Errors: 0, Skipped: 0, Time elapsed: 0.842 s -- in com.example.backendeduca.service.BoletaServiceTest

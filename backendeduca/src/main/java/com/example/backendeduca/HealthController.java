@@ -3,8 +3,7 @@ package com.example.backendeduca;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
 public class HealthController {
-    @GetMapping("/health")
+    @GetMapping({"/api/v1/health", "/api/health"})
     public String health() { return "OK"; }
 }

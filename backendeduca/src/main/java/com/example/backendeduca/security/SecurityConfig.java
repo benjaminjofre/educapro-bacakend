@@ -30,11 +30,33 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**").permitAll()
+                        .requestMatchers("/api/health", "/api/v1/health").permitAll()
+                        .requestMatchers("/api/v1/auth/me").authenticated()
                         .requestMatchers("/api/v1/auth/**").permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/v1/cursos/**").permitAll()
-                        .requestMatchers("/api/v1/cursos/**").hasRole("ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cursos/*/estudiantes",
+                                "/api/v1/cursos/*/calificaciones", "/api/v1/cursos/*/asistencias")
+                        .hasAnyRole("PROFESOR", "COORDINADOR", "DIRECTOR", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/cursos/*/profesor").hasAnyRole("COORDINADOR", "ADMIN")
+                        .requestMatchers("/api/v1/profesores").hasAnyRole("COORDINADOR", "ADMIN")
+                        .requestMatchers("/api/v1/profesor/**").hasRole("PROFESOR")
+                        .requestMatchers("/api/v1/calificaciones/**", "/api/v1/asistencias/**")
+                        .hasAnyRole("PROFESOR", "ADMIN")
+                        .requestMatchers("/api/v1/estudiante/**").hasRole("ESTUDIANTE")
+                        .requestMatchers("/api/v1/reportes/**").hasAnyRole("DIRECTOR", "COORDINADOR", "ADMIN")
+
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cursos/stock", "/api/v1/cursos/stock-critico")
+                        .hasAnyRole("ADMIN", "VENDEDOR")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/cursos/**", "/api/v1/categorias/**").permitAll()
+                        .requestMatchers("/api/v1/cursos/**", "/api/v1/categorias/**").hasRole("ADMIN")
+
+                        .requestMatchers("/api/v1/usuarios/**").hasRole("ADMIN")
                         .requestMatchers("/api/v1/stats").hasRole("ADMIN")
+
                         .requestMatchers("/api/v1/inscribir", "/api/v1/pagar")
+                        .hasAnyRole("ESTUDIANTE", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/boletas/mias").authenticated()
+                        .requestMatchers(HttpMethod.POST, "/api/v1/boletas", "/api/v1/boletas/*/pagar")
                         .hasAnyRole("ESTUDIANTE", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/v1/boletas/**")
                         .hasAnyRole("ADMIN", "VENDEDOR")
