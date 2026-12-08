@@ -23,6 +23,8 @@ public class DataLoader {
                                      ServiciosCliente servicios) {
         return args -> {
             cargarCursos(cursos, categorias);
+            cargarCursosNuevos(cursos, categorias);
+            cargarCursosAdicionales(cursos, categorias);
             completarIdsDeProfesor(cursos, servicios);
         };
     }
@@ -78,6 +80,67 @@ public class DataLoader {
         cursos.get(2).setPrecioOferta(160000);
         cursos.get(4).setPrecioOferta(190000);
         repo.saveAll(cursos);
+    }
+
+    void cargarCursosNuevos(CursoRepository repo, CategoriaRepository categorias) {
+        List<String> codigos = List.of("CRS006", "CRS007", "CRS008", "CRS009");
+        if (codigos.stream().anyMatch(repo::existsById)) return;
+        Categoria tec = categoria(categorias, "Tecnología");
+        Categoria dis = categoria(categorias, "Diseño");
+        Categoria adm = categoria(categorias, "Administración");
+
+        Curso web = new Curso("CRS006", "Desarrollo Web Full Stack", tec, "60 horas", 25, 500, "Marcela Fuentes", 320000,
+                "https://images.unsplash.com/photo-1498050108023-c5249f4df085?w=500");
+        web.setDescripcion("Construye aplicaciones web completas con HTML, CSS, JavaScript, React y APIs REST.");
+        web.setPrecioOferta(270000);
+
+        Curso ciber = new Curso("CRS007", "Ciberseguridad Básica", tec, "40 horas", 20, 400, "Diego Morales", 290000,
+                "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=500");
+        ciber.setDescripcion("Protege equipos y redes: contraseñas seguras, phishing, cifrado y respaldo de datos.");
+
+        Curso foto = new Curso("CRS008", "Fotografía y Edición Digital", dis, "30 horas", 18, 360, "Camila Reyes", 180000,
+                "https://images.unsplash.com/photo-1452587925148-ce544e77e70d?w=500");
+        foto.setDescripcion("Composición, luz y manejo de cámara, y edición profesional de tus fotografías.");
+        foto.setPrecioOferta(145000);
+
+        Curso conta = new Curso("CRS009", "Contabilidad para Emprendedores", adm, "32 horas", 22, 480, "Andrés Vega", 210000,
+                "https://images.unsplash.com/photo-1554224155-6726b3ff858f?w=500");
+        conta.setDescripcion("Registra ingresos y gastos, entiende tus impuestos y arma el flujo de caja de tu negocio.");
+
+        List<Curso> nuevos = List.of(web, ciber, foto, conta);
+        nuevos.forEach(c -> c.setStockCritico(10));
+        repo.saveAll(nuevos);
+    }
+
+    void cargarCursosAdicionales(CursoRepository repo, CategoriaRepository categorias) {
+        List<String> codigos = List.of("CRS010", "CRS011", "CRS012", "CRS013");
+        if (codigos.stream().anyMatch(repo::existsById)) return;
+        Categoria idi = categoria(categorias, "Idiomas");
+        Categoria tec = categoria(categorias, "Tecnología");
+        Categoria ofi = categoria(categorias, "Oficios Técnicos");
+        Categoria mkt = categoria(categorias, "Marketing");
+
+        Curso ingles = new Curso("CRS010", "Inglés para el Trabajo", idi, "48 horas", 20, 400, "Patricia Muñoz", 240000,
+                "https://images.unsplash.com/photo-1434030216411-0b793f4b4173?w=500");
+        ingles.setDescripcion("Conversación, correos y entrevistas en inglés para desenvolverte en tu trabajo.");
+        ingles.setPrecioOferta(195000);
+
+        Curso datos = new Curso("CRS011", "Análisis de Datos con Excel", tec, "36 horas", 25, 500, "Rodrigo Castillo", 230000,
+                "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=500");
+        datos.setDescripcion("Tablas dinámicas, fórmulas y gráficos para transformar datos en decisiones.");
+
+        Curso electricidad = new Curso("CRS012", "Electricidad Domiciliaria", ofi, "50 horas", 15, 300, "Hernán Toledo", 310000,
+                "https://images.unsplash.com/photo-1621905251189-08b45d6a269e?w=500");
+        electricidad.setDescripcion("Instalaciones eléctricas seguras en el hogar: circuitos, tableros y normativa vigente.");
+        electricidad.setPrecioOferta(255000);
+
+        Curso atencion = new Curso("CRS013", "Atención al Cliente y Ventas", mkt, "28 horas", 25, 450, "Valentina Rojas", 170000,
+                "https://images.unsplash.com/photo-1556745757-8d76bdb6984b?w=500");
+        atencion.setDescripcion("Técnicas de venta, manejo de reclamos y servicio de excelencia para fidelizar clientes.");
+
+        List<Curso> adicionales = List.of(ingles, datos, electricidad, atencion);
+        adicionales.forEach(c -> c.setStockCritico(10));
+        repo.saveAll(adicionales);
     }
 
     private Categoria categoria(CategoriaRepository repo, String nombre) {

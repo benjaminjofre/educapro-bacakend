@@ -1,6 +1,7 @@
 package com.example.catalogo.api;
 
 import static org.hamcrest.Matchers.hasItem;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
@@ -54,12 +55,41 @@ class CatalogoApiTest {
                 .andExpect(jsonPath("$[0].profesorEmail").doesNotExist());
         mvc.perform(get("/cursos").param("categoria", "Marketing"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(1));
+                .andExpect(jsonPath("$.length()").value(2));
         mvc.perform(get("/cursos/ofertas"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].codigo", hasItem("CRS003")));
         mvc.perform(get("/categorias")).andExpect(status().isOk());
         mvc.perform(get("/health")).andExpect(status().isOk());
+    }
+
+    // Los cuatro cursos adicionales de los datos iniciales: dos con oferta y dos a precio normal,
+    // y la categoría Idiomas creada para el curso de inglés.
+    @Test
+    void cursosAdicionales_seCarganConYSinOferta() throws Exception {
+        mvc.perform(get("/cursos/CRS010"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.area").value("Idiomas"))
+                .andExpect(jsonPath("$.precio").value(240000))
+                .andExpect(jsonPath("$.precioOferta").value(195000))
+                .andExpect(jsonPath("$.enOferta").value(true));
+        mvc.perform(get("/cursos/CRS012"))
+                .andExpect(jsonPath("$.precioOferta").value(255000))
+                .andExpect(jsonPath("$.enOferta").value(true));
+        mvc.perform(get("/cursos/CRS011"))
+                .andExpect(jsonPath("$.enOferta").value(false))
+                .andExpect(jsonPath("$.precioVigente").value(230000));
+        mvc.perform(get("/cursos/CRS013"))
+                .andExpect(jsonPath("$.enOferta").value(false))
+                .andExpect(jsonPath("$.precioVigente").value(170000));
+
+        mvc.perform(get("/cursos/ofertas"))
+                .andExpect(jsonPath("$[*].codigo", hasItem("CRS010")))
+                .andExpect(jsonPath("$[*].codigo", hasItem("CRS012")))
+                .andExpect(jsonPath("$[*].codigo", not(hasItem("CRS011"))))
+                .andExpect(jsonPath("$[*].codigo", not(hasItem("CRS013"))));
+        mvc.perform(get("/categorias"))
+                .andExpect(jsonPath("$[*].nombre", hasItem("Idiomas")));
     }
 
     @Test

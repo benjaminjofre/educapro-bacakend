@@ -11,6 +11,7 @@ import org.junit.jupiter.api.AfterAll;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.ApplicationContext;
@@ -120,6 +121,17 @@ class TraduccionRutasTest {
                 .expectBody()
                 .jsonPath("$.servicio").isEqualTo("catalogo")
                 .jsonPath("$.ruta").isEqualTo("/cursos?categoria=Dise%C3%B1o");
+    }
+
+    // Direcciones que la gente suele escribir para llegar a Swagger: antes caían en la ruta del
+    // frontend y devolvían 503 si Vite no estaba corriendo; ahora redirigen a la interfaz de Swagger.
+    @ParameterizedTest(name = "{0} redirige a Swagger UI")
+    @ValueSource(strings = {"/swagger", "/swagger-ui", "/swagger-ui/", "/docs", "/v3/api-docs", "/api/v1/docs"})
+    void atajosDeSwagger_redirigenALaInterfaz(String atajo) {
+        client().get().uri(atajo)
+                .exchange()
+                .expectStatus().isFound()
+                .expectHeader().valueEquals("Location", "/swagger-ui/index.html");
     }
 
     @Test
