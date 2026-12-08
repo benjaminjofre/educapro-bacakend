@@ -14,6 +14,11 @@ import org.springframework.context.annotation.Configuration;
 public class GatewayRoutesConfig {
     static final String PREFIJO_PUBLICO = "/api/v1/(?<ruta>.*)";
     static final String RUTA_INTERNA = "/${ruta}";
+    static final String SWAGGER_UI = "/swagger-ui/index.html";
+    static final String[] ATAJOS_SWAGGER = {
+            "/swagger", "/swagger/", "/swagger-ui", "/swagger-ui/", "/docs", "/docs/",
+            "/api-docs", "/v3/api-docs", "/api/v1/docs", "/api/v1/docs/", "/api/v1/swagger-ui.html"
+    };
 
     @Bean
     public RouteLocator rutas(RouteLocatorBuilder builder,
@@ -45,6 +50,10 @@ public class GatewayRoutesConfig {
                 .route("docs-catalogo", r -> documentacion(r.order(3).path("/api/v1/docs/catalogo"), catalogo))
                 .route("docs-ventas", r -> documentacion(r.order(3).path("/api/v1/docs/ventas"), ventas))
                 .route("docs-academico", r -> documentacion(r.order(3).path("/api/v1/docs/academico"), academico))
+                .route("atajos-swagger", r -> r.order(0)
+                        .path(ATAJOS_SWAGGER)
+                        .filters(f -> f.redirect(302, SWAGGER_UI))
+                        .uri("no://op"))
                 .route("swagger-ui", r -> r.order(3)
                         .path("/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/swagger-config")
                         .uri(usuarios))
